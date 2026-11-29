@@ -123,6 +123,10 @@ public class CharImport : AssetPostprocessor
             tr.hasExitTime = false;
             tr.canTransitionToSelf = false;
         }
+        // IK geçişi: karakter kapı/gardrop koluna elini uzatır (HandReach, OnAnimatorIK).
+        var layers = ac.layers;
+        layers[0].iKPass = true;
+        ac.layers = layers;
         AssetDatabase.SaveAssets();
         Debug.Log("Animatör kuruldu: " + ControllerPath);
     }

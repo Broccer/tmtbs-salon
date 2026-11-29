@@ -8,7 +8,7 @@ using UnityEngine;
 /// </summary>
 public partial class SalonDirector
 {
-    static readonly string[] MtTabs = { "Hayat", "İş", "Alışveriş", "Emlak", "Galeri", "Müzayede", "Ulaşım", "Ana", "Piyasa", "Portföy", "Haberler", "Sıralama", "Görevler", "Haklar", "Profil" };
+    static readonly string[] MtTabs = { "Hayat", "İş", "Alışveriş", "Emlak", "Galeri", "Müzayede", "Ulaşım", "Büfe", "Fatura", "Ana", "Piyasa", "Portföy", "Haberler", "Sıralama", "Görevler", "Haklar", "Profil" };
     static string[] PhoneTabs => Market.I != null && Market.I.Tm ? TmTabs : MtTabs;
     int phoneTab;
     bool atComputer;

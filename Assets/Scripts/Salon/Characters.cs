@@ -236,6 +236,8 @@ public class CharAnim : MonoBehaviour
     public Animator anim;
     public int idleState = 0;   // 0 bekle, 3 konuş (görevliler)
     public bool sitting;
+    /// <summary>≥ 0 ise durum sabitlenir (ör. yataktan kalkarken yürüme animasyonu oynamasın).</summary>
+    public int forceState = -1;
     public float walkClipSpeed = 1.45f; // Walking (In Place) klibinin m/s karşılığı
 
     Rigidbody rb;
@@ -260,7 +262,7 @@ public class CharAnim : MonoBehaviour
         float speed = rb != null && !rb.isKinematic ? rb.GetVelocity().Flat().magnitude : (transform.position - lastPos).Flat().magnitude / dt;
         lastPos = transform.position;
 
-        int st = sitting ? 2 : speed > 0.35f ? 1 : idleState;
+        int st = forceState >= 0 ? forceState : sitting ? 2 : speed > 0.35f ? 1 : idleState;
         if (st != lastState)
         {
             anim.SetInteger(DurumId, st);

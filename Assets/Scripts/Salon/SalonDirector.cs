@@ -118,6 +118,13 @@ public partial class SalonDirector : MonoBehaviour
         LivePlayers.Active = false;
         chase.overview = true;
         chase.seated = false;
+        if (wakeStart >= 0f)
+        {
+            wakeStart = -1f;
+            SetLying(0f);
+            var ca = player.GetComponent<CharAnim>();
+            if (ca != null) ca.forceState = -1;
+        }
         InputReader.Blocked = true;
         PreviewPose();
         formMsg = switchToMt ? T("Müteşebbis hesabınla giriş yap; şehir seni bekliyor. Hesabın yoksa \"Yeni hesap aç\".") : T("Oturum kapandı. Tekrar giriş yapabilirsin.");
@@ -160,6 +167,7 @@ public partial class SalonDirector : MonoBehaviour
         chase.seated = player.SittingOn != null;
         chase.focus = player.SittingOn != null ? player.SittingOn.focus : null;
         if (chase.focus != null) chase.focusCam = player.SittingOn.camLocal;
+        WakeCam();
         // Masada: kamera ekrana yaklaşınca panel açılır; panel kapanınca kalkılır
         if (player.SittingOn != null && player.SittingOn.focus != null)
         {
@@ -300,7 +308,8 @@ public partial class SalonDirector : MonoBehaviour
         Vector3 p = player.transform.position;
         if (p.z > -SalonBuilder.HalfD) return T("Seans salonu");
         if (p.z > SeljukBuilding.ZF) return T("Borsa MTBS · giriş");
-        if (Mathf.Abs(p.x - Town.HouseX) < 11.2f && Mathf.Abs(p.z - Town.Z) < 6.2f) return p.x < Town.PartitionX ? T("Odan") : T("Evin · salon");
+        string room = Town.RoomAt(p);
+        if (room != null) return T(room);
         if (p.z < City.AvenueZ + 9f) return T("Şehir · cadde");
         if (Mathf.Abs(p.x - Town.BankX) < 10.2f && Mathf.Abs(p.z - Town.Z) < 8.2f) return T("MTBS Bankası");
         return T("Meydan");

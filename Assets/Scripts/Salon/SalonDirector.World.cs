@@ -28,13 +28,93 @@ public partial class SalonDirector
 
     // ================================================================ giriş / dünya verisi
 
+    // ---------------------------------------------------------------- yatakta uyanma
+    float wakeStart = -1f;        // ≥ 0: yatakta yatış / kalkış sürüyor
+    float phoneAt;                // komodindeki telefona el uzatıldı: bu anda cep menüsü açılır
+    const float LieTime = 3.4f, RiseTime = 1.2f;
+    static readonly Vector3 BlanketOn = new Vector3(-5.0f, 0.78f, -3.85f);   // yorgan oyuncunun üstünde (ev yereli)
+    static readonly Vector3 BlanketOff = new Vector3(-4.97f, 0.505f, -3.85f);
+    static readonly Vector3 WakeCamOffset = new Vector3(1.6f, 1.3f, 1.9f);
+
     void WakeUp()
     {
         fadeUntil = Time.time + 2.5f;
         fatherAutoShown = false;
         Show(T("Günaydın! Yatağında uyandın."), 3.5f);
-        Hint(T("Odandan çık, salona geç: annen ve baban seni bekliyor."), 9f);
         LoadWorldData();
+        if (Town.WakeFocus == null)
+        {
+            Hint(T("Odandan çık, salona geç: annen ve baban seni bekliyor."), 9f);
+            return;
+        }
+        wakeStart = Time.time;
+        player.SetFrozen(true);
+        player.Teleport(Town.BedLiePos, Town.BedLieRot);
+        SetLying(1f);
+        var ca = player.GetComponent<CharAnim>();
+        if (ca != null) ca.forceState = 0;
+        if (Town.Blanket) Town.Blanket.localPosition = BlanketOn;
+        InputReader.Blocked = true;
+    }
+
+    /// <summary>1 = sırtüstü yatıyor (model kökün etrafında -90° döner, baş yastıkta), 0 = ayakta.</summary>
+    void SetLying(float k)
+    {
+        var g = player.transform.Find("Gorunum");
+        if (g != null) g.localRotation = Quaternion.Euler(-90f * k, 0, 0);
+    }
+
+    void WakeTick()
+    {
+        if (wakeStart < 0f) return;
+        float t = Time.time - wakeStart;
+        if (t < LieTime) { SetLying(1f); return; }   // model sonradan kurulursa da yatık kalsın
+        float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - LieTime) / RiseTime));
+        if (Town.Blanket) Town.Blanket.localPosition = Vector3.Lerp(BlanketOn, BlanketOff, Mathf.Clamp01(e * 2f));
+        Vector3 standPos = Town.BedLiePos + new Vector3(-0.5f, -0.6f, 0.95f);   // yatağın kuzey kenarında ayakta
+        Quaternion standRot = Quaternion.LookRotation(new Vector3(0.35f, 0, 1f));
+        player.Teleport(Vector3.Lerp(Town.BedLiePos, standPos, e), Quaternion.Slerp(Town.BedLieRot, standRot, e));
+        SetLying(1f - e);
+        if (e < 1f) return;
+        wakeStart = -1f;
+        SetLying(0f);
+        var ca = player.GetComponent<CharAnim>();
+        if (ca != null) ca.forceState = -1;
+        player.SetFrozen(false);
+        InputReader.Blocked = panel != Panel.None;
+        chase.Snap();
+        Hint(T("Komodindeki telefonundan ya da masandaki bilgisayardan bütün işlerini yapabilirsin. Baban salonda televizyon izliyor."), 9f);
+    }
+
+    /// <summary>Update'te kamera durumunu belirledikten sonra çağrılır: uyanırken kamera yatağa bakar.</summary>
+    void WakeCam()
+    {
+        if (wakeStart < 0f || Town.WakeFocus == null) return;
+        chase.seated = true;
+        chase.focus = Town.WakeFocus;
+        chase.focusCam = WakeCamOffset;
+    }
+
+    /// <summary>Kapı / gardırop: oyuncu kola döner, elini uzatır, kapak el değince açılır ya da kapanır.</summary>
+    void UseHinge(Hinge h)
+    {
+        Vector3 hp = h.handle != null ? h.handle.position : h.transform.position + Vector3.up;
+        Vector3 d = (hp - player.transform.position).Flat();
+        if (d.sqrMagnitude > 0.01f) player.Teleport(player.transform.position, Quaternion.LookRotation(d));
+        HandReach.Play(player.transform, hp);
+        h.ToggleAfter(0.4f);
+    }
+
+    // ---------------------------------------------------------------- baba: günde bir kez kendiliğinden konuşur
+    string GreetKey => "dunya_baba_selam_" + Market.I.userId;
+    static string Today => System.DateTime.Now.ToString("yyyyMMdd");
+    bool GreetedToday()
+    {
+        try { return PlayerPrefs.GetString(GreetKey, "") == Today; } catch { return false; }
+    }
+    void MarkGreeted()
+    {
+        try { PlayerPrefs.SetString(GreetKey, Today); PlayerPrefs.Save(); } catch { }
     }
 
     void LoadWorldData()
@@ -102,11 +182,15 @@ public partial class SalonDirector
                 OpenGate();
             return;
         }
-        if (panel != Panel.None || fatherAutoShown || Town.Father == null || !allowanceKnown) return;
-        if (m.Live && allowanceTaken) { fatherAutoShown = true; return; }
-        if ((player.transform.position - Town.Father.position).Flat().magnitude < 3.6f)
+        WakeTick();
+        if (phoneAt > 0f && Time.time >= phoneAt) { phoneAt = 0f; if (panel == Panel.None) OpenPhone(false); }
+        if (wakeStart >= 0f || panel != Panel.None || fatherAutoShown || Town.Father == null || !allowanceKnown) return;
+        if (m.Live && (m.dash == null || m.dash.Count == 0)) return;   // iş durumu gelmeden konuşmasın
+        if (GreetedToday()) { fatherAutoShown = true; return; }
+        if ((player.transform.position - Town.Father.position).Flat().magnitude < 3.0f)
         {
             fatherAutoShown = true;
+            MarkGreeted();
             OpenDialog(0);
         }
     }
@@ -136,6 +220,11 @@ public partial class SalonDirector
                 OpenPlace("Dükkân", string.IsNullOrEmpty(City.ShopNames[it.arg]) ? T("Mağaza") : City.ShopNames[it.arg], it.arg);
                 return true;
             case Interactable.Kind.Parent: OpenDialog(it.arg); return true;
+            case Interactable.Kind.Hinge when it.hinge != null: UseHinge(it.hinge); return true;
+            case Interactable.Kind.Phone:
+                if (Town.PhonePoint != null) HandReach.Play(player.transform, Town.PhonePoint.position + Vector3.up * 0.52f);
+                phoneAt = Time.time + 0.45f;
+                return true;
         }
         return false;
     }
@@ -741,24 +830,32 @@ public partial class SalonDirector
         GUILayout.BeginArea(new Rect(r.x + 18, r.y + 12, w - 36, h - 22));
         bool father = dialogWho == 0;
         GUILayout.Label(father ? T("<b>Baban</b>") : T("<b>Annen</b>"), h2);
-        string mes = J.S(J.O(m.dash, "is"), "aktif_meslek");
+        var job = J.O(m.dash, "is");
+        bool working = J.B(job, "ise_basladi");
+        string mes = J.S(job, "meslek_goster");
+        if (mes == "") mes = J.S(job, "aktif_meslek");
         bool give = father && (!m.Live || (allowanceKnown && !allowanceTaken));
         string text;
         if (father)
         {
             if (give)
                 text = T("Günaydın evladım! Artık büyüdün, kendi ayaklarının üzerinde durma zamanı. Al şu 10.000 MLS'yi; bu benden son harçlık!\n\n") +
-                       "Şehre in, caddenin batısındaki İş Bulma Merkezi'ne git ve kendine bir iş bul. Otobüs durakları caddede; aylık bileti duraktaki büfeden alırsın.";
-            else if (mes == "")
-                text = T("Hâlâ iş bulamadın mı? Oyalanma! İş Bulma Merkezi caddenin batısında, \"Evler\" durağının karşısında. Önce bir işe gir, sonra borsaya bakarsın.");
+                       T("Kendine bir iş bul: odandaki bilgisayardan ya da telefonundan \"İş\" bölümüne bakabilir, şehirdeki İş Bulma Merkezi'ne de gidebilirsin.");
+            else if (!working)
+                text = T("Günaydın. Hâlâ bir işe başlamadın! Böyle oturmakla olmaz evladım, bugün kendine bir iş bul. Telefonundan ya da bilgisayarından \"İş\" bölümüne bak; İş Bulma Merkezi de caddenin batısında, \"Evler\" durağının karşısında.");
             else
-                text = T("Aferin evladım! {0} olarak çalıştığını duydum, gurur duyuyorum. Paranı iyi değerlendir: borsa binası meydanın kuzeyinde.", mes);
+            {
+                int v = System.DateTime.Now.DayOfYear % 3;
+                text = v == 0 ? T("Günaydın evladım! {0} olarak çalışıyorsun, maşallah. Kahvaltını yap, işine geç kalma.", mes)
+                     : v == 1 ? T("Günaydın! Haberlerde yine borsayı konuşuyorlar. Maaşını boş bırakma, birikimini değerlendir.")
+                     : T("Günaydın evladım. Akşam işten gelince bana anlatırsın, hadi kolay gelsin!");
+            }
         }
         else
         {
             var y = J.O(m.dash, "yemek");
             var ev = J.O(m.dash, "ev");
-            text = T("Günaydın canım, kahvaltın masada! Bu ayın yemeğini durak büfesinden almayı unutma; almazsan ay sonunda ceza yersin. ") +
+            text = T("Günaydın canım, kahvaltın adanın üstünde! Bu ayın yemeğini durak büfesinden almayı unutma; almazsan ay sonunda ceza yersin. ") +
                    T("Ev faturasını da MTBS Bankası'nın veznesinde ödüyoruz.");
             if (m.Live && ev.Count > 0)
                 text += T("\n\nYemek: {0} · Ev faturası: {1}", (J.B(y, "bu_ay_alindi") ? T("alındı ✓") : T("alınmadı")), (J.B(ev, "gider_odendi") ? T("ödendi ✓") : T("ödenmedi")));
