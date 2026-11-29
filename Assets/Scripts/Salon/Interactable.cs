@@ -8,7 +8,7 @@ public class Interactable : MonoBehaviour
 {
     public static readonly List<Interactable> All = new List<Interactable>();
 
-    public enum Kind { Counter, Teller, Seat, Computer, BusStop, Buffet, JobCenter, Estate, CarDealer, Auction, Shop, Parent, Duel, Door, Podium, Hinge, Phone, TestDrive }
+    public enum Kind { Counter, Teller, Seat, Computer, BusStop, Buffet, JobCenter, Estate, CarDealer, Auction, Shop, Parent, Duel, Door, Podium, Hinge, Phone, TestDrive, Brand, Tourism, Factory, House }
     public Kind kind;
     public string prompt = "";
     public string buttonLabel = "İŞLEM";

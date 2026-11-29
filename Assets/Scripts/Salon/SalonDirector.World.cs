@@ -240,6 +240,7 @@ public partial class SalonDirector
         if (!m.Live)
         {
             allowanceKnown = true;
+            DemoDistricts();
             return;
         }
         allowanceKnown = false;
@@ -248,22 +249,7 @@ public partial class SalonDirector
             allowanceKnown = true;
             allowanceTaken = r != null && J.B(r, "harclik_alindi");
         });
-        m.Get("/pazar", (r, err) =>
-        {
-            if (r == null) return;
-            var stores = J.A(r, "magazalar");
-            for (int i = 0; i < City.ShopCount; i++)
-            {
-                if (i >= stores.Count) { City.ShopIds[i] = 0; continue; }
-                City.ShopIds[i] = J.L(stores[i], "id");
-                City.ShopNames[i] = J.S(stores[i], "isim");
-                if (City.ShopSigns[i] != null)
-                {
-                    string n = City.ShopNames[i];
-                    City.ShopSigns[i].text = (n.Length > 18 ? n.Substring(0, 17) + "…" : n).ToUpper(new System.Globalization.CultureInfo("tr-TR"));
-                }
-            }
-        });
+        LoadDistricts();   // dükkânlar, fabrikalar, mahalle, turizm (SalonDirector.Sehir)
         m.Get("/muzayede", (r, err) =>
         {
             if (r == null) return;
@@ -299,6 +285,7 @@ public partial class SalonDirector
                 OpenGate();
             return;
         }
+        DistrictTick();
         WakeTick();
         FamilyUpdate();
         if (phoneAt > 0f && Time.time >= phoneAt) { phoneAt = 0f; if (panel == Panel.None) OpenPhone(false); }
@@ -329,10 +316,11 @@ public partial class SalonDirector
                 return true;
             case Interactable.Kind.BusStop: OpenPlace("Otobüs", T("Durak · ") + City.Stops[it.arg].name, it.arg); return true;
             case Interactable.Kind.Buffet: OpenPlace("Büfe", T("Büfe · ") + City.Stops[it.arg].name, it.arg); return true;
-            case Interactable.Kind.JobCenter: OpenPlace("İş", T("İş Bulma Merkezi"), 0); return true;
+            case Interactable.Kind.JobCenter: OpenPlace("İş", T("İş Kurumu"), 0); return true;
             case Interactable.Kind.Estate: OpenPlace("Emlak", T("Emlak Ofisi"), 0); return true;
             case Interactable.Kind.CarDealer: OpenPlace("Galeri", T("Araba Galerisi"), 0); return true;
             case Interactable.Kind.TestDrive: StartDrive(it.arg); return true;
+            case Interactable.Kind.Brand: case Interactable.Kind.Tourism: case Interactable.Kind.Factory: case Interactable.Kind.House: return UseDistrict(it);
             case Interactable.Kind.Auction: OpenPlace("Müzayede", T("Müzayede Salonu & Galeri"), 0); return true;
             case Interactable.Kind.Shop:
                 shopId = City.ShopIds[it.arg];
@@ -368,6 +356,7 @@ public partial class SalonDirector
         if (tab == "Masa") { LoadTabName(DeskTabs[deskTab]); return; }
         var m = Market.I;
         if (m.Tm && LoadTm(tab)) return;
+        if (LoadDistrictTab(tab)) return;
         switch (tab)
         {
             case "Ana": Fetch("ana", "/dunya/piyasa"); break;
@@ -408,6 +397,7 @@ public partial class SalonDirector
         if (tab == "Kürsü") { TabPodium(); return; }
         if (tab == "Masa") { DrawDesk(); return; }
         if (Market.I.Tm && DrawTm(tab)) return;
+        if (DrawDistrictTab(tab)) return;
         switch (tab)
         {
             case "Ana": TabHome(); break;

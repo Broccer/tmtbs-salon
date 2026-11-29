@@ -6,7 +6,7 @@ using UnityEngine;
 /// karşı kaldırımda İş Bulma Merkezi, Emlak Ofisi, Araba Galerisi, Müzayede Salonu &amp; Galeri ve markaların dükkânları.
 /// Bütün işlemler Müteşebbis sunucusundaki gerçek uçlarla yapılır (SalonDirector.World).
 /// </summary>
-public static class City
+public static partial class City
 {
     public const float AvenueZ = -100f;          // cadde ortası
     const float RoadHalf = 5f;                   // cadde yarı genişliği
@@ -25,7 +25,9 @@ public static class City
     };
     public static Vector3 StopPoint(int i) => new Vector3(Stops[i].x - 1.8f, 0, NorthWalkZ);
 
-    public const int ShopCount = 5;
+    public const int ShopCount = 20;              // caddede karşılıklı 10 + arkadaki adada 10
+    public static readonly Transform[] ShopRoots = new Transform[ShopCount];
+    public static readonly int[] ShopCap = new int[ShopCount];
     public static readonly TextMesh[] ShopSigns = new TextMesh[ShopCount];
     public static readonly long[] ShopIds = new long[ShopCount];
     public static readonly string[] ShopNames = new string[ShopCount];
@@ -48,7 +50,7 @@ public static class City
         BuildEstate(t, -38f);
         BuildCarDealer(t, -14f);
         BuildAuction(t, 14f);
-        for (int i = 0; i < ShopCount; i++) BuildShop(t, i, 34f + i * 10f);
+        BuildDistricts(t);   // çarşı (20 dükkân), turizm ofisi, fabrika bölgesi, ev mahallesi
         BuildRing(t);
     }
 
@@ -156,12 +158,13 @@ public static class City
     // ================================================================ yardımcılar
 
     /// <summary>Kuzeye (caddeye) bakan dikdörtgen bina: yerel +z ön yüz, ortada kapı. Kökü döndürür.</summary>
-    static Transform Building(Transform root, string name, float x, float w, float d, float h, Color wallColor, Color floorColor, string title, string sub)
+    static Transform Building(Transform root, string name, float x, float w, float d, float h, Color wallColor, Color floorColor, string title, string sub, float frontZ = float.NaN, bool facesSouth = false)
     {
         var t = new GameObject(name).transform;
         t.SetParent(root, false);
-        t.position = new Vector3(x, 0, SouthFrontZ - d / 2f - 0.3f);
-        t.rotation = Quaternion.Euler(0, 180f, 0); // yerel -z kuzeye (caddeye) bakar: kapı ve tabela orada
+        if (float.IsNaN(frontZ)) frontZ = SouthFrontZ;
+        t.position = new Vector3(x, 0, facesSouth ? frontZ + d / 2f + 0.3f : frontZ - d / 2f - 0.3f);
+        t.rotation = facesSouth ? Quaternion.identity : Quaternion.Euler(0, 180f, 0); // yerel -z caddeye bakar: kapı ve tabela orada
         var wall = Gfx.Lit(wallColor, 0.15f);
         float th = 0.35f, doorW = 3.2f, doorH = 3.4f;
         Gfx.Box("Zemin", t, new Vector3(0, 0.02f, 0), new Vector3(w, 0.04f, d), Gfx.Lit(floorColor, 0.5f));
@@ -240,9 +243,9 @@ public static class City
     static void BuildJobCenter(Transform root, float x)
     {
         var t = Building(root, "Is_Bulma_Merkezi", x, 16f, 16f, 5f, new Color(0.80f, 0.84f, 0.88f), new Color(0.35f, 0.38f, 0.42f),
-            Loc.T("İŞ BULMA MERKEZİ"), Loc.T("ilanlar · başvuru · kariyer"));
+            Loc.T("İŞ KURUMU"), Loc.T("iş ilanları · marka kurma · kariyer"));
         Desk(t, new Vector3(-3.5f, 0, 3.5f), Interactable.Kind.JobCenter, Loc.T("İş ilanlarına bak, başvur"), Loc.T("İLAN"), true, Loc.T("Hoş geldin! İş mi arıyorsun?"));
-        Desk(t, new Vector3(3.5f, 0, 3.5f), Interactable.Kind.JobCenter, Loc.T("Kariyer danışmanı: ilanlar, işten ayrılma"), Loc.T("İLAN"), false, Loc.T("Sana uygun ilanlara bakalım."));
+        Desk(t, new Vector3(3.5f, 0, 3.5f), Interactable.Kind.Brand, Loc.T("Marka danışmanı: markanı kur, dükkân, sermaye, fabrika"), Loc.T("MARKA"), false, Loc.T("Kendi markanı kurmaya ne dersin?"));
         // İlan panosu (arka duvar)
         Gfx.Box("Ilan_Panosu", t, new Vector3(0, 2.6f, 7.8f), new Vector3(8f, 2.2f, 0.08f), Gfx.Lit(new Color(0.55f, 0.4f, 0.25f), 0.2f));
         var rnd = new System.Random(7);
@@ -446,6 +449,7 @@ public static class City
                 if (R() < 0.12f) continue;
                 if (Mathf.Abs(p.x) < SeljukBuilding.SquareHalfW && p.z > -133f) continue;        // meydan, cadde, binalar
                 if (Mathf.Abs(p.x) < HalfLen + 14f && Mathf.Abs(p.z - AvenueZ) < 10f) continue;   // cadde uzantısı
+                if (Reserved(p)) continue;                                                       // çarşı adası, fabrikalar, mahalle
                 float best = 1e9f;
                 foreach (var q in road) best = Mathf.Min(best, (q - p).sqrMagnitude);
                 if (best < 9.5f * 9.5f) continue;                                                 // yol kenarı açık kalsın
@@ -520,21 +524,29 @@ public static class City
                 Gfx.Box("Sandalye", t, new Vector3(c * 1.1f, 0.25f, 1.5f - r * 1.6f), new Vector3(0.55f, 0.5f, 0.55f), Gfx.Lit(new Color(0.55f, 0.1f, 0.12f), 0.3f), true);
     }
 
-    static void BuildShop(Transform root, int i, float x)
+    /// <summary>Marka dükkânı: <paramref name="cap"/> ürünlük raf (dükkânın hacmi), vitrinde öne çıkan / indirimdeki ürünler.
+    /// Ürün kartları markanın verisi gelince SalonDirector.Sehir tarafından <see cref="ShopRoots"/> altına dizilir.</summary>
+    static void BuildShop(Transform root, int i, float x, float frontZ, bool facesSouth, float d, int cap)
     {
         var tints = new[] { new Color(0.95f, 0.85f, 0.6f), new Color(0.7f, 0.85f, 0.95f), new Color(0.85f, 0.95f, 0.75f), new Color(0.95f, 0.75f, 0.8f), new Color(0.85f, 0.8f, 0.95f) };
-        var t = Building(root, "Dukkan_" + i, x, 9f, 12f, 4.2f, tints[i % tints.Length], new Color(0.6f, 0.55f, 0.5f), Loc.T("MAĞAZA"), Loc.T("markamızın ürünleri"));
+        var t = Building(root, "Dukkan_" + i, x, 9f, d, 4.2f, tints[i % tints.Length], new Color(0.6f, 0.55f, 0.5f), Loc.T("MAĞAZA"), Loc.T("boş dükkân · kiralık"), frontZ, facesSouth);
         ShopSigns[i] = t.Find("Tabela_Yazi").GetComponent<TextMesh>();
         ShopSigns[i].characterSize *= 0.6f;
-        // Raflar
+        ShopRoots[i] = t;
+        ShopCap[i] = cap;
+        // Raflar (iki yan duvar boyunca, iki kat)
         var shelf = Gfx.Lit(new Color(0.4f, 0.3f, 0.2f), 0.3f);
+        float len = d - 4.4f;
         foreach (int s in new[] { -1, 1 })
         {
-            Gfx.Box("Raf", t, new Vector3(s * 3.9f, 1.2f, 1f), new Vector3(0.6f, 2.4f, 7f), shelf, true);
-            for (int k = 0; k < 8; k++)
-                Gfx.Box("Urun", t, new Vector3(s * 3.75f, 0.6f + (k % 4) * 0.55f, -1.5f + (k / 4) * 3.5f), new Vector3(0.3f, 0.35f, 0.9f), Gfx.Lit(Color.HSVToRGB((i * 0.17f + k * 0.11f) % 1f, 0.6f, 0.85f), 0.3f));
+            Gfx.Box("Raf", t, new Vector3(s * 4.2f, 1.25f, 0.2f), new Vector3(0.5f, 2.5f, len), shelf, true);
+            foreach (float y in new[] { 0.55f, 1.45f })
+                Gfx.Box("Raf_Kat", t, new Vector3(s * 3.9f, y, 0.2f), new Vector3(0.3f, 0.05f, len), shelf);
         }
-        Desk(t, new Vector3(0, 0, 3.8f), Interactable.Kind.Shop, Loc.T("Dükkân: ürünlere bak, satın al"), Loc.T("AL"), i % 2 == 1, Loc.T("Hoş geldiniz!"), i);
+        // Vitrin kaidesi (cam arkası)
+        foreach (int s in new[] { -1, 1 })
+            Gfx.Box("Vitrin_Kaide", t, new Vector3(s * 3.1f, 0.35f, -d / 2f + 0.55f), new Vector3(2.6f, 0.7f, 0.6f), Gfx.Lit(new Color(0.15f, 0.15f, 0.17f), 0.7f), true);
+        Desk(t, new Vector3(0, 0, d / 2f - 1.8f), Interactable.Kind.Shop, Loc.T("Dükkân: ürünlere bak, satın al"), Loc.T("AL"), i % 2 == 1, Loc.T("Hoş geldiniz!"), i);
     }
 }
 
