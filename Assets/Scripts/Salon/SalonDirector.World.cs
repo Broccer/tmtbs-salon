@@ -38,6 +38,7 @@ public partial class SalonDirector
     {
         fadeUntil = Time.time + 2.5f;
         fatherAutoShown = false;
+        ResetFamily();
         Show(T("Günaydın! Yatağında uyandın."), 3.5f);
         LoadWorldData();
         if (Town.WakeFocus == null)
@@ -199,7 +200,7 @@ public partial class SalonDirector
         player.SetFrozen(false);
         InputReader.Blocked = panel != Panel.None;
         chase.Snap();
-        Hint(T("Komodindeki telefonundan ya da masandaki bilgisayardan bütün işlerini yapabilirsin. Baban salonda televizyon izliyor."), 9f);
+        Hint(T("Komodindeki telefonundan ya da masandaki bilgisayardan bütün işlerini yapabilirsin. Baban mutfakta, kahvaltı masasında seni bekliyor."), 9f);
     }
 
     /// <summary>Update'te kamera durumunu belirledikten sonra çağrılır: uyanırken kamera yatağa bakar.</summary>
@@ -299,6 +300,7 @@ public partial class SalonDirector
             return;
         }
         WakeTick();
+        FamilyUpdate();
         if (phoneAt > 0f && Time.time >= phoneAt) { phoneAt = 0f; if (panel == Panel.None) OpenPhone(false); }
         if (wakeStart >= 0f || panel != Panel.None || fatherAutoShown || Town.Father == null || !allowanceKnown) return;
         if (m.Live && (m.dash == null || m.dash.Count == 0)) return;   // iş durumu gelmeden konuşmasın
@@ -937,61 +939,6 @@ public partial class SalonDirector
         dialogMsg = null;
     }
 
-    void DrawDialog()
-    {
-        var m = Market.I;
-        float w = Mathf.Min(560, W - 16), h = Mathf.Min(300, H - 16);
-        var r = new Rect((W - w) / 2, H - h - (HtmlInput.Touch ? 8 : 40), w, h);
-        PanelBox(r);
-        GUILayout.BeginArea(new Rect(r.x + 18, r.y + 12, w - 36, h - 22));
-        bool father = dialogWho == 0;
-        GUILayout.Label(father ? T("<b>Baban</b>") : T("<b>Annen</b>"), h2);
-        var job = J.O(m.dash, "is");
-        bool working = J.B(job, "ise_basladi");
-        string mes = J.S(job, "meslek_goster");
-        if (mes == "") mes = J.S(job, "aktif_meslek");
-        bool give = father && (!m.Live || (allowanceKnown && !allowanceTaken));
-        string text;
-        if (father)
-        {
-            if (give)
-                text = T("Günaydın evladım! Artık büyüdün, kendi ayaklarının üzerinde durma zamanı. Al şu 10.000 MLS'yi; bu benden son harçlık!\n\n") +
-                       T("Kendine bir iş bul: odandaki bilgisayardan ya da telefonundan \"İş\" bölümüne bakabilir, şehirdeki İş Bulma Merkezi'ne de gidebilirsin.");
-            else if (!working)
-                text = T("Günaydın. Hâlâ bir işe başlamadın! Böyle oturmakla olmaz evladım, bugün kendine bir iş bul. Telefonundan ya da bilgisayarından \"İş\" bölümüne bak; İş Bulma Merkezi de caddenin batısında, \"Evler\" durağının karşısında.");
-            else
-            {
-                int v = System.DateTime.Now.DayOfYear % 3;
-                text = v == 0 ? T("Günaydın evladım! {0} olarak çalışıyorsun, maşallah. Kahvaltını yap, işine geç kalma.", mes)
-                     : v == 1 ? T("Günaydın! Haberlerde yine borsayı konuşuyorlar. Maaşını boş bırakma, birikimini değerlendir.")
-                     : T("Günaydın evladım. Akşam işten gelince bana anlatırsın, hadi kolay gelsin!");
-            }
-        }
-        else
-        {
-            var y = J.O(m.dash, "yemek");
-            var ev = J.O(m.dash, "ev");
-            text = T("Günaydın canım, kahvaltın adanın üstünde! Bu ayın yemeğini durak büfesinden almayı unutma; almazsan ay sonunda ceza yersin. ") +
-                   T("Ev faturasını da MTBS Bankası'nın veznesinde ödüyoruz.");
-            if (m.Live && ev.Count > 0)
-                text += T("\n\nYemek: {0} · Ev faturası: {1}", (J.B(y, "bu_ay_alindi") ? T("alındı ✓") : T("alınmadı")), (J.B(ev, "gider_odendi") ? T("ödendi ✓") : T("ödenmedi")));
-        }
-        GUILayout.Label(text, label);
-        GUILayout.FlexibleSpace();
-        if (!string.IsNullOrEmpty(dialogMsg)) GUILayout.Label($"<color={(dialogOk ? "#9FE0B0" : "#FF7A7A")}>{dialogMsg}</color>", small);
-        GUILayout.BeginHorizontal();
-        if (give)
-        {
-            GUI.enabled = !worldBusy;
-            GUI.backgroundColor = new Color(0.35f, 0.85f, 0.5f);
-            if (GUILayout.Button(T("Sağ ol baba! (10.000 MLS)"), btn, GUILayout.Height(44))) TakeAllowance();
-            GUI.backgroundColor = SalonDirector.BtnBase;
-            GUI.enabled = true;
-        }
-        if (GUILayout.Button(give ? T("Sonra") : T("Tamam"), GUILayout.Height(44), GUILayout.Width(110))) ClosePanel();
-        GUILayout.EndHorizontal();
-        GUILayout.EndArea();
-    }
 
     void TakeAllowance()
     {

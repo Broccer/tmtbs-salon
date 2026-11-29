@@ -24,7 +24,10 @@ public static class Town
     public static Vector3 LoginCam => W(-3.15f, -0.55f) + Vector3.up * 1.7f;
     public static Vector3 LoginLook => W(-4.6f, -2.9f) + Vector3.up * 1.0f;
     public static Vector3 LoginStand => W(-3.75f, -2.85f);
-    public static Transform Father, WakeFocus, PhonePoint;
+    public static Transform Father, Mother, Friend, WakeFocus, PhonePoint;
+    public static Hinge FrontDoor;
+    /// <summary>Ev yerel (x, z) → dünya konumu.</summary>
+    public static Vector3 HouseW(float x, float z) => W(x, z);
     public static Duvet Bedding;
     public static TextMesh LevelSign;
     /// <summary>Bankanın kapısının önü (dışarıda).</summary>
@@ -282,6 +285,7 @@ public static class Town
         DoorPoint(t, parentDoor, new Vector3(PX, 0, 1.0f), "Annenle babanın odasının kapısını aç", "Kapıyı kapat");
         var frontDoor = Hinge.Make(t, "Dis_Kapi", new Vector3(HX, 0, -0.5f), Quaternion.Euler(0, -90f, 0), 0.98f, 2.13f, 0.07f, Gfx.Lit(new Color(0.35f, 0.2f, 0.12f), 0.4f), -95f, true, Gfx.Lit(new Color(0.85f, 0.7f, 0.3f), 0.9f));
         DoorPoint(t, frontDoor, new Vector3(HX, 0, 0f), "Dış kapıyı aç", "Dış kapıyı kapat", 1.7f);
+        FrontDoor = frontDoor;
 
         // Hazır gerçekçi eşya (Poly Haven); yüklenemezse null → kutu çizimine düşülür
         Transform M(string id, Vector3 p, float yaw, float fit, bool col = true) => HomeModels.Place(id, t, p, yaw, fit, col);
@@ -561,20 +565,43 @@ public static class Town
         wake.localPosition = new Vector3(-5.5f, 0.7f, -3.85f);
         WakeFocus = wake;
 
-        // ---- baba: koltukta oturur, TV'ye bakar (konuşması günde bir kez kendiliğinden açılır)
+        // ---- baba: yemek masasında kahvaltı eder (konuşması günde bir kez kendiliğinden açılır)
         var father = City.Person(t, Vector3.zero, Quaternion.identity, false, 2, "", 1);
         father.name = "Baba";
-        father.transform.localPosition = new Vector3(1.0f, 0, -1.9f);
+        father.transform.localPosition = new Vector3(5.05f, 0, 3.52f);
         father.transform.localRotation = Quaternion.LookRotation(Vector3.back);
-        Interactable.Make(father, Interactable.Kind.Parent, new Vector3(0.9f, 0, 0.5f), Loc.T("Babanla konuş"), Loc.T("KONUŞ"), 2.2f).arg = 0;
+        Interactable.Make(father, Interactable.Kind.Parent, new Vector3(-0.85f, 0, 0.25f), Loc.T("Babanla konuş"), Loc.T("KONUŞ"), 2.2f).arg = 0;
         Father = father.transform;
+        // kahvaltı sofrası
+        var plate = Gfx.Lit(Color.white, 0.5f);
+        var tea = Gfx.Lit(new Color(0.6f, 0.2f, 0.08f), 0.6f);
+        foreach (var p in new[] { new Vector3(5.05f, 0, 3.22f), new Vector3(4.35f, 0, 3.22f), new Vector3(4.35f, 0, 2.78f) })
+        {
+            Gfx.Prim(PrimitiveType.Cylinder, "Tabak", t, p + new Vector3(0, 0.772f, 0), new Vector3(0.24f, 0.006f, 0.24f), plate, false);
+            Gfx.Prim(PrimitiveType.Cylinder, "Cay_Bardagi", t, p + new Vector3(0.17f, 0.81f, 0), new Vector3(0.055f, 0.045f, 0.055f), tea, false);
+        }
+        Gfx.Box("Peynir", t, new Vector3(4.55f, 0.79f, 3.05f), new Vector3(0.12f, 0.03f, 0.08f), Gfx.Lit(new Color(0.98f, 0.96f, 0.86f), 0.3f));
+        Gfx.Prim(PrimitiveType.Sphere, "Domates", t, new Vector3(4.85f, 0.8f, 2.95f), Vector3.one * 0.06f, Gfx.Lit(new Color(0.85f, 0.15f, 0.1f), 0.5f), false);
+        Gfx.Prim(PrimitiveType.Sphere, "Zeytin", t, new Vector3(4.9f, 0.785f, 3.08f), Vector3.one * 0.03f, Gfx.Lit(new Color(0.1f, 0.1f, 0.08f), 0.7f), false);
+        Gfx.Box("Ekmek", t, new Vector3(4.4f, 0.8f, 3.0f), new Vector3(0.22f, 0.07f, 0.1f), Gfx.Lit(new Color(0.8f, 0.55f, 0.25f), 0.1f));
+        Gfx.Prim(PrimitiveType.Cylinder, "Caydanlik", t, new Vector3(5.25f, 0.86f, 2.9f), new Vector3(0.14f, 0.1f, 0.14f), Gfx.Lit(new Color(0.8f, 0.8f, 0.82f), 0.9f), false);
 
-        // ---- anne: mutfakta, adanın arkasında
+        // ---- anne: mutfakta, adanın arkasında (kapı çalınca açmaya gider)
         var mother = City.Person(t, Vector3.zero, Quaternion.identity, true, 0, "", 0);
         mother.name = "Anne";
         mother.transform.localPosition = new Vector3(0.2f, 0, 3.2f);
         mother.transform.localRotation = Quaternion.LookRotation(Vector3.back);
         Interactable.Make(mother, Interactable.Kind.Parent, new Vector3(0, 0, 1.9f), Loc.T("Annenle konuş"), Loc.T("KONUŞ"), 2.2f).arg = 1;
+        Mother = mother.transform;
+
+        // ---- arkadaş: kahvaltıda kapıyı çalar (başta kapının dışında, gizli)
+        var friend = City.Person(t, Vector3.zero, Quaternion.identity, false, 0, "", 1);
+        friend.name = "Arkadas";
+        friend.transform.localPosition = new Vector3(HX + 1.2f, 0, 0f);
+        friend.transform.localRotation = Quaternion.LookRotation(Vector3.left);
+        Interactable.Make(friend, Interactable.Kind.Parent, new Vector3(0, 0, 1.2f), Loc.T("Arkadaşınla konuş"), Loc.T("KONUŞ"), 2.2f).arg = 2;
+        friend.SetActive(false);
+        Friend = friend.transform;
     }
 
     // ================================================================ banka
