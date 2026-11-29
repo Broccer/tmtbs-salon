@@ -127,7 +127,7 @@ public class Podium : MonoBehaviour
     {
         gongClip = Sfx.Get("gong");
         chimeClip = Sfx.Get("duyuru");
-        SetStrip(Loc.T("Trade of MTBS borsasına hoş geldiniz · Seans açık · İyi işlemler!"));
+        SetStrip(Loc.T(Flavor.Mt ? "Borsa MTBS'ye hoş geldiniz · Seans açık · İyi işlemler!" : "Trade of MTBS borsasına hoş geldiniz · Seans açık · İyi işlemler!"));
     }
 
     void Update()

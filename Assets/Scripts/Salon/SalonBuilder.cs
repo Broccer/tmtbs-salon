@@ -202,7 +202,7 @@ public class SalonBuilder : MonoBehaviour
         var logo = Resources.Load<Texture2D>("tmtbs_logo");
         if (logo != null)
             Gfx.Prim(PrimitiveType.Quad, "Logo", t, new Vector3(-12.2f, 8.25f, z - 0.08f), new Vector3(1.3f, 1.3f, 1f), Gfx.Texture(logo), false);
-        Gfx.Text("Baslik", t, new Vector3(-11.2f, 8.25f, z - 0.08f), front, Loc.T("TRADE OF MTBS  ·  SEANS SALONU"), 0.62f, Gold, TextAnchor.MiddleLeft, TextAlignment.Left);
+        Gfx.Text("Baslik", t, new Vector3(-11.2f, 8.25f, z - 0.08f), front, Loc.T(Flavor.Mt ? "BORSA MTBS  ·  SEANS SALONU" : "TRADE OF MTBS  ·  SEANS SALONU"), 0.62f, Gold, TextAnchor.MiddleLeft, TextAlignment.Left);
         b.statusText = Gfx.Text("Durum", t, new Vector3(13.5f, 8.25f, z - 0.08f), front, "", 0.28f, new Color(0.7f, 0.75f, 0.85f), TextAnchor.MiddleRight, TextAlignment.Right);
 
         for (int col = 0; col < 2; col++)

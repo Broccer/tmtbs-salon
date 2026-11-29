@@ -10,11 +10,20 @@ using UnityEngine;
 /// </summary>
 public class SocialLogin : MonoBehaviour
 {
+#if MUTESEBBIS3D
+    /// <summary>Müteşebbis 3D: Google web istemcisi "Mutesebbis Web" (GCP projesi mutesebbis); Android istemcisi
+    /// com.bavsla.mutesebbis3d + imza SHA-1'leriyle aynı projede açılmalı.</summary>
+    public const string GoogleServerClientId = "173862532629-0jev9ur83clfeqsejfanh0rcfrk3qvu8.apps.googleusercontent.com";
+
+    /// <summary>iOS OAuth istemcisi (GCP mutesebbis, Bundle ID com.bavsla.mutesebbis3d). Boşsa iOS'ta Google düğmesi gizlenir.</summary>
+    public const string GoogleIosClientId = "";
+#else
     /// <summary>Google web istemcisi (GCP projesi trade-of-mtbs). Android'de ID token'ın aud'u budur; sunucu kabul eder.</summary>
     public const string GoogleServerClientId = "935868935496-9jca4ostje38297p4sc7k6tvj52c577n.apps.googleusercontent.com";
 
     /// <summary>iOS OAuth istemcisi (Bundle ID com.bavsla.tmtbs3d). Boşsa iOS'ta Google düğmesi gizlenir.</summary>
     public const string GoogleIosClientId = "935868935496-2gnpu0ub1g8b6sce7i19flfbsjm9npuc.apps.googleusercontent.com";
+#endif
 
 #if UNITY_WEBGL && !UNITY_EDITOR
     [DllImport("__Internal")] static extern void SocialStart(string provider);

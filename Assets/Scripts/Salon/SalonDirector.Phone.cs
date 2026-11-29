@@ -271,7 +271,35 @@ public partial class SalonDirector
         {
             ClosePanel();
             m.Logout();
+            return;
         }
+        if (!m.Live || m.Tm) return;
+        // Mağaza zorunluluğu (App Store 5.1.1(v)): uygulama içinden hesap silme — Müteşebbis /account/delete.
+        GUILayout.Space(6);
+        if (!confirmDelete)
+        {
+            if (GUILayout.Button($"<color=#FF8A8A>{T("Hesabımı sil")}</color>", GUILayout.Height(36))) confirmDelete = true;
+            return;
+        }
+        GUILayout.Label($"<color=#FF8A8A>{T("Müteşebbis hesabın, paran, şirketlerin, hisselerin ve sıralaman kalıcı olarak silinir. Bu işlem geri alınamaz.")}</color>", small);
+        GUILayout.BeginHorizontal();
+        GUI.backgroundColor = new Color(0.9f, 0.25f, 0.25f);
+        if (ActButton(T("Evet, kalıcı olarak sil"), 40))
+        {
+            worldBusy = true;
+            m.Post("/account/delete", null, (r, err) =>
+            {
+                worldBusy = false;
+                if (err != null) { phoneMsg = err; phoneOk = false; return; }
+                confirmDelete = false;
+                ClosePanel();
+                m.Logout();
+                Show(T("Hesabın silindi."), 3f);
+            });
+        }
+        GUI.backgroundColor = BtnBase;
+        if (GUILayout.Button(T("Vazgeç"), GUILayout.Height(40))) confirmDelete = false;
+        GUILayout.EndHorizontal();
     }
 
 }

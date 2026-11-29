@@ -71,7 +71,7 @@ public class Boards : MonoBehaviour
             ticker.text = sb.ToString();
             tickerWidth = Mathf.Max(20f, ticker.text.Length * 0.09f); // yaklaşık genişlik; tam ölçüm Update'te
         }
-        else if (ticker) ticker.text = Loc.T("TRADE OF MTBS · SEANS SALONU");
+        else if (ticker) ticker.text = Loc.T(Flavor.Mt ? "BORSA MTBS · SEANS SALONU" : "TRADE OF MTBS · SEANS SALONU");
 
         // Endeks: piyasa değeriyle ağırlıklı ortalama değişim
         string idx = "—";

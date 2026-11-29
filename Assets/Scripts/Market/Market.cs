@@ -171,7 +171,7 @@ public class Market : MonoBehaviour
         if (!Api.I.HasToken) { done(false); return; }
         string acc = "mt";
         try { acc = PlayerPrefs.GetString(AccountKey, "mt"); } catch { }
-        account = acc == "tm" ? Account.Tmtbs : Account.Mutesebbis;
+        account = acc == "tm" && !Flavor.Mt ? Account.Tmtbs : Account.Mutesebbis;
         Api.I.Get(Tm ? "/tmtbs/ben" : "/me", r =>
         {
             userName = J.S(J.O(r, "user"), "adsoyad");

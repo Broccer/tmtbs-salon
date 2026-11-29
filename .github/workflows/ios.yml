@@ -5,6 +5,11 @@ name: iOS Xcode projesi
 on:
   workflow_dispatch:
     inputs:
+      flavor:
+        description: 'Uygulama: tm = Trade of MTBS 3D, mt = Müteşebbis 3D'
+        type: choice
+        options: [tm, mt]
+        default: tm
       version:
         description: 'Sürüm adı'
         default: '1.1.0'
@@ -16,7 +21,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: ios
+  group: ios-${{ inputs.flavor }}
   cancel-in-progress: false
 
 jobs:
@@ -56,7 +61,7 @@ jobs:
           allowDirtyBuild: true
           versioning: Custom
           version: ${{ inputs.version }}
-          customParameters: -buildNumber ${{ inputs.code }}
+          customParameters: -buildNumber ${{ inputs.code }} -flavor ${{ inputs.flavor }}
       - name: Sürüme yükle
         env:
           GH_TOKEN: ${{ github.token }}
@@ -67,6 +72,6 @@ jobs:
           echo "Xcode projesi: $P"
           (cd "$P" && zip -qry "$GITHUB_WORKSPACE/tmtbs3d-ios-xcode.zip" .)
           ls -la tmtbs3d-ios-xcode.zip
-          TAG="ios-${{ inputs.version }}-${{ inputs.code }}"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "Trade of MTBS 3D iOS Xcode projesi" --prerelease
+          TAG="${{ inputs.flavor == 'mt' && 'mt-' || '' }}ios-${{ inputs.version }}-${{ inputs.code }}"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "${{ inputs.flavor == 'mt' && 'Müteşebbis 3D' || 'Trade of MTBS 3D' }} iOS Xcode projesi" --prerelease
           gh release upload "$TAG" tmtbs3d-ios-xcode.zip --clobber

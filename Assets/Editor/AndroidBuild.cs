@@ -5,13 +5,16 @@ using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 /// <summary>
-/// Mağaza sürümü (Trade of MTBS 3D): game-ci Android ve iOS derlemeleri bu metotları çağırır.
+/// Mağaza sürümleri: Trade of MTBS 3D (varsayılan) ve Müteşebbis 3D (-flavor mt → MUTESEBBIS3D tanımı, bkz. Flavor.cs).
+/// game-ci Android ve iOS derlemeleri bu metotları çağırır.
 /// İmza bilgileri game-ci'nin geçtiği komut satırı argümanlarından okunur.
 /// </summary>
 public static class AndroidBuild
 {
-    public const string BundleId = "com.bavsla.tmtbs3d";
-    public const string ProductName = "Trade of MTBS 3D";
+    static bool Mt => WebGLBuild.ArgValue("-flavor") == "mt";
+    public static string BundleId => Mt ? "com.bavsla.mutesebbis3d" : "com.bavsla.tmtbs3d";
+    public static string ProductName => Mt ? "Müteşebbis 3D" : "Trade of MTBS 3D";
+    static string IconPath(bool ios) => "Assets/Icon/" + (Mt ? "mt_" : "") + (ios ? "app_icon_ios.png" : "app_icon.png");
 
     static void Common()
     {
@@ -29,7 +32,7 @@ public static class AndroidBuild
         PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
         string v = WebGLBuild.ArgValue("-buildVersion");
         if (!string.IsNullOrEmpty(v)) PlayerSettings.bundleVersion = v;
-        var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Icon/app_icon.png");
+        var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath(false));
         if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
         PlayerSettings.SplashScreen.showUnityLogo = false;
     }
@@ -63,7 +66,7 @@ public static class AndroidBuild
 
         bool aab = WebGLBuild.ArgValue("-androidExportType") == "androidAppBundle";
         EditorUserBuildSettings.buildAppBundle = aab;
-        string outPath = WebGLBuild.ArgValue("-customBuildPath") ?? (aab ? "build/Android/tmtbs3d.aab" : "build/Android/tmtbs3d.apk");
+        string outPath = WebGLBuild.ArgValue("-customBuildPath") ?? (aab ? "build/Android/" + (Mt ? "mutesebbis3d" : "tmtbs3d") + ".aab" : "build/Android/" + (Mt ? "mutesebbis3d" : "tmtbs3d") + ".apk");
         Run(outPath, BuildTarget.Android);
     }
 
@@ -77,7 +80,7 @@ public static class AndroidBuild
         PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneOnly; // iPad ekran görüntüsü gerekmesin
         PlayerSettings.iOS.appleDeveloperTeamID = "PWNYB7XZ3P";
         // App Store ikonu saydam olamaz (ITMS-90717): iOS'ta beyaz zeminli kopya.
-        var iosIcon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Icon/app_icon_ios.png");
+        var iosIcon = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath(true));
         if (iosIcon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { iosIcon }, IconKind.Any);
         string code = WebGLBuild.ArgValue("-buildNumber");
         PlayerSettings.iOS.buildNumber = string.IsNullOrEmpty(code) ? "1" : code;
@@ -92,9 +95,10 @@ public static class AndroidBuild
             scenes = new[] { "Assets/Scenes/Salon.unity" },
             locationPathName = outPath,
             target = target,
-            options = BuildOptions.None
+            options = BuildOptions.None,
+            extraScriptingDefines = Mt ? new[] { "MUTESEBBIS3D" } : null
         });
-        Debug.Log($"{target} derleme sonucu: {report.summary.result}, {report.summary.totalSize} bayt → {outPath}");
+        Debug.Log($"{ProductName} ({BundleId}) {target} derleme sonucu: {report.summary.result}, {report.summary.totalSize} bayt → {outPath}");
         if (Application.isBatchMode)
             EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 1);
     }

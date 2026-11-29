@@ -45,7 +45,7 @@ public partial class SalonDirector : MonoBehaviour
         InputReader.Blocked = true;
         PreviewPose();
         try { email = PlayerPrefs.GetString(EmailKey, ""); } catch { }
-        try { loginAcc = PlayerPrefs.GetString("mutesebbis_dunya_hesap", "tm") == "mt" ? Market.Account.Mutesebbis : Market.Account.Tmtbs; } catch { }
+        try { loginAcc = Flavor.Mt || PlayerPrefs.GetString("mutesebbis_dunya_hesap", "tm") == "mt" ? Market.Account.Mutesebbis : Market.Account.Tmtbs; } catch { }
         SocialLogin.Received += OnSocial;
         Podium.Announced += OnAnnounce;
         Market.I.Changed += OnMarket;
@@ -58,7 +58,7 @@ public partial class SalonDirector : MonoBehaviour
             busy = false;
             formMsg = null;
             if (ok) EnterGame();
-            else if (SocialLogin.TakePending(out var sp, out var st, out var sn, out var se)) { loginAcc = SocialLogin.PendingAccount == "mt" ? Market.Account.Mutesebbis : Market.Account.Tmtbs; OnSocial(sp, st, sn, se); }
+            else if (SocialLogin.TakePending(out var sp, out var st, out var sn, out var se)) { loginAcc = Flavor.Mt || SocialLogin.PendingAccount == "mt" ? Market.Account.Mutesebbis : Market.Account.Tmtbs; OnSocial(sp, st, sn, se); }
         });
     }
 
@@ -714,6 +714,7 @@ public partial class SalonDirector : MonoBehaviour
 
     void AccountToggle()
     {
+        if (Flavor.Mt) { loginAcc = Market.Account.Mutesebbis; return; } // Müteşebbis 3D: tek hesap türü
         GUILayout.BeginHorizontal();
         if (TabBtn(T("Trade of MTBS"), Tml, 36) && !Tml) { loginAcc = Market.Account.Tmtbs; formMsg = null; }
         if (TabBtn(T("Müteşebbis"), !Tml, 36) && Tml) { loginAcc = Market.Account.Mutesebbis; formMsg = null; }

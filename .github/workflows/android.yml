@@ -3,6 +3,11 @@ name: Android derle (APK + AAB)
 on:
   workflow_dispatch:
     inputs:
+      flavor:
+        description: 'Uygulama: tm = Trade of MTBS 3D, mt = Müteşebbis 3D'
+        type: choice
+        options: [tm, mt]
+        default: tm
       version:
         description: 'Sürüm adı'
         default: '1.0.0'
@@ -14,7 +19,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: android
+  group: android-${{ inputs.flavor }}
   cancel-in-progress: false
 
 jobs:
@@ -59,6 +64,7 @@ jobs:
           versioning: Custom
           version: ${{ inputs.version }}
           androidVersionCode: ${{ inputs.code }}
+          customParameters: -flavor ${{ inputs.flavor }}
           androidExportType: ${{ matrix.export }}
           androidTargetSdkVersion: AndroidApiLevel36
           androidKeystoreName: upload.keystore
@@ -71,6 +77,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -la build/Android || true
-          TAG="android-${{ inputs.version }}-${{ inputs.code }}"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "Trade of MTBS 3D Android" --prerelease || true
+          TAG="${{ inputs.flavor == 'mt' && 'mt-' || '' }}android-${{ inputs.version }}-${{ inputs.code }}"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "${{ inputs.flavor == 'mt' && 'Müteşebbis 3D' || 'Trade of MTBS 3D' }} Android" --prerelease || true
           for f in build/Android/*.apk build/Android/*.aab; do [ -f "$f" ] && gh release upload "$TAG" "$f" --clobber; done
