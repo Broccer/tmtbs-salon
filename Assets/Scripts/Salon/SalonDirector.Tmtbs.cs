@@ -462,7 +462,7 @@ public partial class SalonDirector
         busy = true;
         formMsg = (provider == "apple" ? T("Apple") : T("Google")) + T(" ile giriliyor…");
         formErr = false;
-        Market.I.SocialLoginTm(provider, token, name, err =>
+        Market.I.SocialLogin(loginAcc, provider, token, name, err =>
         {
             busy = false;
             if (err != null) { formMsg = err; formErr = true; return; }
@@ -478,14 +478,14 @@ public partial class SalonDirector
         {
             formMsg = T("Google penceresi açılıyor…");
             formErr = false;
-            SocialLogin.Begin("google");
+            SocialLogin.Begin("google", Tml ? "tm" : "mt");
         }
         GUI.backgroundColor = new Color(0.25f, 0.25f, 0.28f);
         if (SocialLogin.AppleAvailable && GUILayout.Button(T("<color=white><b>Apple</b> ile devam et</color>"), btn, GUILayout.Height(40)))
         {
             formMsg = T("Apple penceresi açılıyor…");
             formErr = false;
-            SocialLogin.Begin("apple");
+            SocialLogin.Begin("apple", Tml ? "tm" : "mt");
         }
         GUI.backgroundColor = SalonDirector.BtnBase;
     }

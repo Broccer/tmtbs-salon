@@ -58,7 +58,7 @@ public partial class SalonDirector : MonoBehaviour
             busy = false;
             formMsg = null;
             if (ok) EnterGame();
-            else if (SocialLogin.TakePending(out var sp, out var st, out var sn, out var se)) { loginAcc = Market.Account.Tmtbs; OnSocial(sp, st, sn, se); }
+            else if (SocialLogin.TakePending(out var sp, out var st, out var sn, out var se)) { loginAcc = SocialLogin.PendingAccount == "mt" ? Market.Account.Mutesebbis : Market.Account.Tmtbs; OnSocial(sp, st, sn, se); }
         });
     }
 
@@ -724,7 +724,7 @@ public partial class SalonDirector : MonoBehaviour
     {
         Dim(0.35f);
         bool narrow = W < 820;
-        float w = Mathf.Min(440, W - 16), h = Tml ? 620 : 520;
+        float w = Mathf.Min(440, W - 16), h = Tml || SocialLogin.Available ? 620 : 520;
         h = Mathf.Min(h, H - 16);
         var r = narrow ? new Rect((W - w) / 2, Mathf.Max(8, H - h - 150), w, h) : new Rect(W - w - 30, Mathf.Max(8, (H - h) / 2), w, h);
         var pr = narrow ? new Rect((W - w) / 2, Mathf.Max(8, r.y - 140), w, 132) : new Rect(24, (H - 160) / 2, 300, 160);
@@ -750,7 +750,7 @@ public partial class SalonDirector : MonoBehaviour
         if (GUILayout.Button(busy ? T("Bekle…") : T("Giriş yap"), btn, GUILayout.Height(46)) || (enter && !busy && email.Length > 0 && pass.Length > 0))
             DoLogin();
         GUI.backgroundColor = SalonDirector.BtnBase;
-        if (Tml && SocialLogin.Available)
+        if (SocialLogin.Available)
         {
             GUILayout.Space(2);
             SocialButtons();
@@ -850,7 +850,7 @@ public partial class SalonDirector : MonoBehaviour
     void DrawRegister()
     {
         Dim(0.45f);
-        float w = Mathf.Min(440, W - 16), h = Tml ? 560 : 440;
+        float w = Mathf.Min(440, W - 16), h = Tml ? 560 : SocialLogin.Available ? 540 : 440;
         var r = new Rect((W - w) / 2, Mathf.Max(8, (H - h) / 2), w, Mathf.Min(h, H - 16));
         BeginPanel(r);
         GUILayout.Label(Tml ? T("Yeni Trade of MTBS hesabı") : T("Yeni Müteşebbis hesabı"), h1);
@@ -887,7 +887,7 @@ public partial class SalonDirector : MonoBehaviour
         }
         else
         {
-            if (Tml && SocialLogin.Available) { SocialButtons(); GUILayout.Label(T("ya da e-postayla:"), small); }
+            if (SocialLogin.Available) { SocialButtons(); GUILayout.Label(T("ya da e-postayla:"), small); }
             GUILayout.Label(T("Ad soyad"), small);
             regName = HtmlInput.Field("adsoyad", regName, T("Adın ve soyadın"), field, false, false, 60, GUILayout.Height(38));
             GUILayout.Label(T("E-posta"), small);

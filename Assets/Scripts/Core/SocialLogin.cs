@@ -113,9 +113,18 @@ public class SocialLogin : MonoBehaviour
         return true;
     }
 
-    public static void Begin(string provider)
+    const string AccKey = "mutesebbis_dunya_sosyal_hesap";
+
+    /// <summary>Web'de sayfa yönlendirmeyle dönünce girişin hangi hesap türü için başlatıldığı ("tm" / "mt").</summary>
+    public static string PendingAccount
+    {
+        get { try { return PlayerPrefs.GetString(AccKey, "tm"); } catch { return "tm"; } }
+    }
+
+    public static void Begin(string provider, string account = "tm")
     {
         Ensure();
+        try { PlayerPrefs.SetString(AccKey, account); PlayerPrefs.Save(); } catch { }
         SocialStart(provider);
     }
 

@@ -139,8 +139,8 @@ public class Market : MonoBehaviour
             r => { SetAccount(Account.Tmtbs); AcceptLogin(r); done(null); }, (m, c) => done(m));
     }
 
-    /// <summary>TMTBS: Google / Apple kimlik jetonuyla giriş (hesap yoksa açılır).</summary>
-    public void SocialLoginTm(string provider, string token, string name, Action<string> done)
+    /// <summary>Google / Apple kimlik jetonuyla giriş (hesap yoksa açılır). TMTBS: /tmtbs/auth/*, Müteşebbis: /auth/*.</summary>
+    public void SocialLogin(Account a, string provider, string token, string name, Action<string> done)
     {
 #if UNITY_ANDROID
         const string cihaz = "dunya-android";
@@ -151,8 +151,10 @@ public class Market : MonoBehaviour
 #endif
         var body = provider == "apple" ? Body("identity_token", token, "adsoyad", name ?? "", "cihaz", cihaz)
                                        : Body("id_token", token, "adsoyad", name ?? "", "cihaz", cihaz);
-        Api.I.Post("/tmtbs/auth/" + (provider == "apple" ? "apple" : "google"), body,
-            r => { SetAccount(Account.Tmtbs); AcceptLogin(r); done(null); }, (m, c) => done(m));
+        if (a == Account.Mutesebbis) body["ulke"] = "Türkiye";
+        string prefix = a == Account.Tmtbs ? "/tmtbs/auth/" : "/auth/";
+        Api.I.Post(prefix + (provider == "apple" ? "apple" : "google"), body,
+            r => { SetAccount(a); AcceptLogin(r); done(null); }, (m, c) => done(m));
     }
 
     void AcceptLogin(Dictionary<string, object> r)
