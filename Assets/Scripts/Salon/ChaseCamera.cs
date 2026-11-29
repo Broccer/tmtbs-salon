@@ -14,6 +14,8 @@ public class ChaseCamera : MonoBehaviour
     public float maxDistance = 9f;
     public float smoothing = 10f;
     public bool overview = true;
+    /// <summary>Menüde salon yerine oyuncunun odasını göster (Müteşebbis hesabı).</summary>
+    public bool homeOverview;
     public bool seated;
     /// <summary>Oturulan çalışma masası ekranı: kamera yavaşça ekranın önüne gelir.</summary>
     public Transform focus;
@@ -32,7 +34,19 @@ public class ChaseCamera : MonoBehaviour
     void LateUpdate()
     {
         float dt = Time.deltaTime;
-        if (overview || target == null)
+        if ((overview || target == null) && homeOverview)
+        {
+            // Müteşebbis giriş ekranı: oyuncunun odası, kamera hafifçe salınır
+            float a = Time.time * 0.25f;
+            Vector3 pos = Town.LoginCam + new Vector3(Mathf.Sin(a) * 0.12f, Mathf.Sin(a * 0.7f) * 0.05f, Mathf.Cos(a) * 0.08f);
+            Quaternion rot = Quaternion.LookRotation(Town.LoginLook - pos);
+            if ((transform.position - pos).sqrMagnitude > 4f) transform.SetPositionAndRotation(pos, rot);   // salondan duvar içinden süzülmesin
+            float k = 1f - Mathf.Exp(-3f * dt);
+            transform.position = Vector3.Lerp(transform.position, pos, k);
+            transform.rotation = Quaternion.Slerp(transform.rotation, rot, k);
+            pivotInit = false;
+        }
+        else if (overview || target == null)
         {
             float a = Time.time * 0.07f;
             Vector3 pos = new Vector3(Mathf.Sin(a) * 6f, 4.2f + SalonBuilder.FloorY, -14.5f + Mathf.Cos(a) * 1.5f);

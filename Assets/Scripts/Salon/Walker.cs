@@ -84,7 +84,7 @@ public class Walker : MonoBehaviour
 
     public void SetFrozen(bool frozen)
     {
-        if (frozen) rb.SetVelocity(Vector3.zero);
+        if (frozen && !rb.isKinematic) rb.SetVelocity(Vector3.zero);
         rb.isKinematic = frozen;
     }
 

@@ -32,10 +32,24 @@ public partial class SalonDirector : MonoBehaviour
 
     // ================================================================ yaşam döngüsü
 
+    bool previewHome;   // giriş ekranı şu an odada mı kurulu
+
+    /// <summary>Giriş ekranının arka planı: Trade of MTBS → borsa salonu, Müteşebbis → oyuncunun odası.</summary>
     void PreviewPose()
     {
         player.StandUp();
         player.SetFrozen(true);
+        previewHome = loginAcc == Market.Account.Mutesebbis && Town.WakeFocus != null;
+        chase.homeOverview = previewHome;
+        if (previewHome)
+        {
+            player.transform.localScale = Vector3.one;
+            Vector3 face = (Town.LoginCam - Town.LoginStand).Flat();
+            player.Teleport(Town.LoginStand, Quaternion.LookRotation(face));
+            if (player.nameTag) player.nameTag.gameObject.SetActive(false);
+            return;
+        }
+        if (player.nameTag) player.nameTag.gameObject.SetActive(true);
         player.transform.localScale = Vector3.one * 1.6f;
         player.Teleport(new Vector3(0f, SalonBuilder.FloorY, -6f), Quaternion.Euler(0, 180f, 0));
     }
@@ -77,6 +91,7 @@ public partial class SalonDirector : MonoBehaviour
         view = View.Game;
         panel = Panel.None;
         chase.overview = false;
+        chase.homeOverview = false;
         InputReader.Blocked = false;
         player.SetName(Market.I.userName);
         player.transform.localScale = Vector3.one;
@@ -122,6 +137,7 @@ public partial class SalonDirector : MonoBehaviour
         {
             wakeStart = -1f;
             SetLying(0f);
+            SetMarker(true);
             var ca = player.GetComponent<CharAnim>();
             if (ca != null) ca.forceState = -1;
         }
@@ -162,12 +178,19 @@ public partial class SalonDirector : MonoBehaviour
 
     void Update()
     {
-        if (view != View.Game) return;
+        if (view != View.Game)
+        {
+            // Hesap sekmesi değişince arka plan da değişir (salon ↔ oda)
+            if (previewHome != (loginAcc == Market.Account.Mutesebbis && Town.WakeFocus != null)) PreviewPose();
+            return;
+        }
         WorldUpdate();
         chase.seated = player.SittingOn != null;
         chase.focus = player.SittingOn != null ? player.SittingOn.focus : null;
         if (chase.focus != null) chase.focusCam = player.SittingOn.camLocal;
         WakeCam();
+        // Ev içinde kendi isim etiketin gizlenir: dar odada kamera yakın, yazı ekranı kaplar.
+        if (player.nameTag) player.nameTag.gameObject.SetActive(Town.RoomAt(player.transform.position) == null);
         // Masada: kamera ekrana yaklaşınca panel açılır; panel kapanınca kalkılır
         if (player.SittingOn != null && player.SittingOn.focus != null)
         {
@@ -1000,7 +1023,7 @@ public partial class SalonDirector : MonoBehaviour
             DrawHud(m, narrow);
         }
 
-        if (panel == Panel.None)
+        if (panel == Panel.None && wakeStart < 0f)
         {
             var near = player.Nearest;
             if (near != null && !string.IsNullOrEmpty(near.prompt))

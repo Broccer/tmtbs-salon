@@ -20,6 +20,10 @@ public static class Town
     /// <summary>Yatakta yatış: ayaklar yatağın ayak ucunda, baş yastıkta (kök +x'e bakar, model sırtüstü yatırılır).</summary>
     public static Vector3 BedLiePos => W(-4.45f, -3.85f) + Vector3.up * 0.6f;
     public static Quaternion BedLieRot => Quaternion.LookRotation(Vector3.right);
+    /// <summary>Müteşebbis giriş ekranı: kamera odanın kapı köşesinden yatağa bakar, karakter halının üstünde durur.</summary>
+    public static Vector3 LoginCam => W(-3.15f, -0.55f) + Vector3.up * 1.7f;
+    public static Vector3 LoginLook => W(-4.6f, -2.9f) + Vector3.up * 1.0f;
+    public static Vector3 LoginStand => W(-3.75f, -2.85f);
     public static Transform Father, Blanket, WakeFocus, PhonePoint;
     public static TextMesh LevelSign;
     /// <summary>Bankanın kapısının önü (dışarıda).</summary>
@@ -347,7 +351,7 @@ public static class Town
         Gfx.Box("Hali_Kenar", t, new Vector3(-4.3f, 0.027f, -2.15f), new Vector3(1.6f, 0.01f, 1.0f), Gfx.Lit(new Color(0.85f, 0.72f, 0.45f), 0.05f));
         Gfx.Prim(PrimitiveType.Cylinder, "Sepet", t, new Vector3(-2.88f, 0.22f, -0.42f), new Vector3(0.38f, 0.22f, 0.38f), Gfx.Lit(new Color(0.72f, 0.6f, 0.4f), 0.1f), false);
         Gfx.Box("Seviye_Levha", t, new Vector3(-2.61f, 1.95f, -3.2f), new Vector3(0.03f, 0.55f, 1.35f), Gfx.Lit(Panel, 0.8f));
-        LevelSign = Gfx.Text("Seviye_Yazi", t, new Vector3(-2.63f, 1.95f, -3.2f), Quaternion.LookRotation(Vector3.right), Loc.T("EV SEVİYESİ 1\n<size=60>Odan</size>"), 0.15f, Gold);
+        LevelSign = Gfx.Text("Seviye_Yazi", t, new Vector3(-2.63f, 1.95f, -3.2f), Quaternion.LookRotation(Vector3.right), Loc.T("EV SEVİYESİ 1\n<size=60>Odan</size>"), 0.085f, Gold);
         Gfx.Box("Duvar_Saati", t, new Vector3(-4.3f, 2.2f, -0.13f), new Vector3(0.36f, 0.36f, 0.03f), white);
         Gfx.Text("Saat_Yazi", t, new Vector3(-4.3f, 2.2f, -0.15f), Quaternion.LookRotation(Vector3.forward), "<b>7:00</b>", 0.08f, new Color(0.1f, 0.1f, 0.1f));
 

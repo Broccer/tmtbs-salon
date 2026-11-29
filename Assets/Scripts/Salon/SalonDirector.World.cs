@@ -31,7 +31,7 @@ public partial class SalonDirector
     // ---------------------------------------------------------------- yatakta uyanma
     float wakeStart = -1f;        // ≥ 0: yatakta yatış / kalkış sürüyor
     float phoneAt;                // komodindeki telefona el uzatıldı: bu anda cep menüsü açılır
-    const float LieTime = 3.4f, RiseTime = 1.2f;
+    const float LieTime = 3.4f, SitUpTime = 0.7f, SitTime = 1.4f, StandTime = 0.6f;
     static readonly Vector3 BlanketOn = new Vector3(-5.0f, 0.78f, -3.85f);   // yorgan oyuncunun üstünde (ev yereli)
     static readonly Vector3 BlanketOff = new Vector3(-4.97f, 0.505f, -3.85f);
     static readonly Vector3 WakeCamOffset = new Vector3(1.6f, 1.3f, 1.9f);
@@ -64,20 +64,51 @@ public partial class SalonDirector
         if (g != null) g.localRotation = Quaternion.Euler(-90f * k, 0, 0);
     }
 
+    /// <summary>Oyuncunun ayağının altındaki altın halka: yatakta yatarken görünmesin.</summary>
+    void SetMarker(bool on)
+    {
+        var m = player.transform.Find("Isaret");
+        if (m != null && m.gameObject.activeSelf != on) m.gameObject.SetActive(on);
+    }
+
     void WakeTick()
     {
         if (wakeStart < 0f) return;
         float t = Time.time - wakeStart;
+        SetMarker(false);
         if (t < LieTime) { SetLying(1f); return; }   // model sonradan kurulursa da yatık kalsın
-        float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - LieTime) / RiseTime));
-        if (Town.Blanket) Town.Blanket.localPosition = Vector3.Lerp(BlanketOn, BlanketOff, Mathf.Clamp01(e * 2f));
-        Vector3 standPos = Town.BedLiePos + new Vector3(-0.5f, -0.6f, 0.95f);   // yatağın kuzey kenarında ayakta
-        Quaternion standRot = Quaternion.LookRotation(new Vector3(0.35f, 0, 1f));
-        player.Teleport(Vector3.Lerp(Town.BedLiePos, standPos, e), Quaternion.Slerp(Town.BedLieRot, standRot, e));
-        SetLying(1f - e);
+        // Kalkış: yorganı atıp doğrulur → (göz kırpma) yatağın kenarında oturur → kalkıp odaya döner.
+        float r = t - LieTime;
+        var anim = player.GetComponent<CharAnim>();
+        Vector3 sitPos = Town.BedLiePos + new Vector3(-0.5f, -0.6f, 0.55f);    // yatağın kuzey kenarı, ayaklar yerde
+        Vector3 standPos = Town.BedLiePos + new Vector3(-0.5f, -0.6f, 1.05f);
+        Quaternion north = Quaternion.LookRotation(Vector3.forward);
+        if (r < SitUpTime)
+        {
+            float a = Mathf.SmoothStep(0f, 1f, r / SitUpTime);
+            if (Town.Blanket) Town.Blanket.localPosition = Vector3.Lerp(BlanketOn, BlanketOff, a);
+            SetLying(Mathf.Lerp(1f, 0.75f, a));
+            return;
+        }
+        if (Town.Blanket) Town.Blanket.localPosition = BlanketOff;
+        if (r < SitUpTime + SitTime)
+        {
+            if (anim != null && anim.forceState != 2)
+            {
+                fadeUntil = Time.time + 0.9f;   // kısa göz kırpma: yatıştan oturuşa geçiş
+                anim.forceState = 2;
+                SetLying(0f);
+                player.Teleport(sitPos, north);
+            }
+            return;
+        }
+        float e = Mathf.SmoothStep(0f, 1f, (r - SitUpTime - SitTime) / StandTime);
+        if (anim != null) anim.forceState = 0;
+        player.Teleport(Vector3.Lerp(sitPos, standPos, e), Quaternion.Slerp(north, Quaternion.LookRotation(new Vector3(0.5f, 0, 1f)), e));
         if (e < 1f) return;
         wakeStart = -1f;
         SetLying(0f);
+        SetMarker(true);
         var ca = player.GetComponent<CharAnim>();
         if (ca != null) ca.forceState = -1;
         player.SetFrozen(false);
