@@ -17,6 +17,8 @@ public class ChaseCamera : MonoBehaviour
     /// <summary>Menüde salon yerine oyuncunun odasını göster (Müteşebbis hesabı).</summary>
     public bool homeOverview;
     public bool seated;
+    /// <summary>Test sürüşü: kamera arabanın arkasından, hızla biraz uzaklaşarak izler.</summary>
+    public bool driving;
     /// <summary>Oturulan çalışma masası ekranı: kamera yavaşça ekranın önüne gelir.</summary>
     public Transform focus;
     public Vector3 focusCam = new Vector3(0, 0.06f, 0.85f);
@@ -63,6 +65,23 @@ public class ChaseCamera : MonoBehaviour
             transform.position = Vector3.Lerp(transform.position, pos, k);
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(focus.position - pos), k);
             Yaw = transform.eulerAngles.y;
+            pivotInit = false;
+        }
+        else if (driving)
+        {
+            Vector3 f = target.forward.Flat().normalized;
+            var rb = target.GetComponent<Rigidbody>();
+            float sp = rb != null ? rb.GetVelocity().magnitude : 0f;
+            float back = 6.2f + sp * 0.08f;
+            Vector3 pos = target.position - f * back + Vector3.up * (2.4f + sp * 0.02f);
+            Vector3 look = target.position + f * 5f + Vector3.up * 0.9f;
+            if (Physics.Linecast(target.position + Vector3.up * 1.5f, pos, out RaycastHit hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                && hit.transform.root != target.root)
+                pos = hit.point + (target.position - pos).normalized * 0.3f;
+            float k = 1f - Mathf.Exp(-5f * dt);
+            transform.position = Vector3.Lerp(transform.position, pos, k);
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(look - transform.position), k);
+            Yaw = target.eulerAngles.y;
             pivotInit = false;
         }
         else if (seated)

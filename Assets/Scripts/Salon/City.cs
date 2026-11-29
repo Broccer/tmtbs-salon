@@ -49,6 +49,7 @@ public static class City
         BuildCarDealer(t, -14f);
         BuildAuction(t, 14f);
         for (int i = 0; i < ShopCount; i++) BuildShop(t, i, 34f + i * 10f);
+        BuildRing(t);
     }
 
     // ================================================================ cadde
@@ -278,20 +279,200 @@ public static class City
             Loc.T("ARABA GALERİSİ"), Loc.T("sıfır · ikinci el · ulaşım"));
         Desk(t, new Vector3(6f, 0, 5.5f), Interactable.Kind.CarDealer, Loc.T("Satış danışmanı: araba al ya da sat"), Loc.T("GALERİ"), false, Loc.T("Test sürüşü ister misin?"));
         var colors = new[] { new Color(0.75f, 0.1f, 0.1f), new Color(0.1f, 0.25f, 0.6f), new Color(0.9f, 0.9f, 0.92f), new Color(0.1f, 0.1f, 0.12f) };
+        var podium = Gfx.Lit(new Color(0.15f, 0.15f, 0.17f), 0.8f);
+        var ring = Gfx.Glow(Gold * 0.7f);
         for (int i = 0; i < 4; i++)
         {
             var c = new GameObject("Araba").transform;
             c.SetParent(t, false);
             c.localPosition = new Vector3(-6f + (i % 2) * 7f, 0, -3.5f + (i / 2) * 6f);
             c.localRotation = Quaternion.Euler(0, 30f + i * 25f, 0);
-            Car(c, colors[i]);
-            Gfx.Box("Podyum", c, new Vector3(0, 0.05f, 0), new Vector3(3f, 0.1f, 5f), Gfx.Lit(new Color(0.15f, 0.15f, 0.17f), 0.8f));
+            Gfx.Prim(PrimitiveType.Cylinder, "Podyum", c, new Vector3(0, 0.05f, 0), new Vector3(5.4f, 0.05f, 5.4f), podium, false);
+            Gfx.Prim(PrimitiveType.Cylinder, "Podyum_Isik", c, new Vector3(0, 0.03f, 0), new Vector3(5.6f, 0.03f, 5.6f), ring, false);
+            // Kenney Car Kit (CC0) modeli; bulunamazsa eski kutu araba
+            var m = i < CarDrive.Models.Length ? CarDrive.Spawn(CarDrive.Models[i].id, c, c.TransformPoint(0, 0.1f, 0), c.rotation) : null;
+            if (m != null) CarDrive.AddBody(m);
+            else { Car(c, colors[i]); continue; }
+            var p = new GameObject("Surus_Nokta");
+            p.transform.SetParent(c, false);
+            p.transform.localPosition = new Vector3(1.7f, 0, 0.3f);
+            p.transform.localRotation = Quaternion.LookRotation(Vector3.left);
+            Interactable.Make(p, Interactable.Kind.TestDrive, Vector3.zero,
+                string.Format(Loc.T("Test sürüşü: {0}"), Loc.T(CarDrive.Models[i].name)), Loc.T("SÜR"), 2.4f).arg = i;
         }
-        var p = new GameObject("Araba_Nokta");
-        p.transform.SetParent(t, false);
-        p.transform.localPosition = new Vector3(-2.5f, 0, -1f);
-        p.transform.localRotation = Quaternion.LookRotation(Vector3.back);
-        Interactable.Make(p, Interactable.Kind.CarDealer, Vector3.zero, Loc.T("Arabalara bak (galeri)"), Loc.T("GALERİ"), 3f);
+    }
+
+    // ================================================================ test sürüşü: çevre yolu + orman
+
+    /// <summary>Test sürüşünün başladığı yer: galerinin önü, caddenin doğuya giden (güney) şeridi.</summary>
+    public static Vector3 DriveStart => new Vector3(-14f, 0.02f, AvenueZ - 2.5f);
+    /// <summary>Sürüş bitince oyuncunun döndüğü yer: galeri kapısının önündeki kaldırım.</summary>
+    public static Vector3 DriveReturn => new Vector3(-14f, 0.15f, SouthFrontZ + 1.4f);
+
+    public const float RingE = 118f;              // çevre yolunun doğu/batı ekseni (±)
+    public const float RingS = -185f;             // güney ekseni
+    const float RingR = 24f;                      // köşe yarıçapı
+    public const float WorldHalfW = 140f;         // dünyanın doğu/batı sınırı (±)
+    public const float WorldS = -208f;            // güney sınırı
+
+    /// <summary>Caddenin doğu ucundan başlayıp ormanı dolaşan, batı ucundan caddeye dönen yolun orta çizgisi.</summary>
+    static List<Vector3> RingPath()
+    {
+        var pts = new List<Vector3>();
+        void Line(Vector3 a, Vector3 b) { int n = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude / 2f)); for (int i = 0; i < n; i++) pts.Add(Vector3.Lerp(a, b, i / (float)n)); }
+        void Arc(Vector3 c, float a0, float a1) { for (int i = 0; i < 16; i++) { float a = Mathf.Lerp(a0, a1, i / 16f) * Mathf.Deg2Rad; pts.Add(c + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * RingR); } }
+        float E = RingE, S = RingS, R = RingR, Z = AvenueZ;
+        Line(new Vector3(HalfLen - 1f, 0, Z), new Vector3(E - R, 0, Z));
+        Arc(new Vector3(E - R, 0, Z - R), 90f, 0f);
+        Line(new Vector3(E, 0, Z - R), new Vector3(E, 0, S + R));
+        Arc(new Vector3(E - R, 0, S + R), 0f, -90f);
+        Line(new Vector3(E - R, 0, S), new Vector3(-E + R, 0, S));
+        Arc(new Vector3(-E + R, 0, S + R), -90f, -180f);
+        Line(new Vector3(-E, 0, S + R), new Vector3(-E, 0, Z - R));
+        Arc(new Vector3(-E + R, 0, Z - R), 180f, 90f);
+        Line(new Vector3(-E + R, 0, Z), new Vector3(-HalfLen + 1f, 0, Z));
+        pts.Add(new Vector3(-HalfLen + 1f, 0, Z));
+        return pts;
+    }
+
+    /// <summary>Yolun orta çizgisi boyunca şerit (ribbon) ağı.</summary>
+    static void Ribbon(string name, Transform t, List<Vector3> pts, float half, float y, Material mat, float dash = 0f)
+    {
+        var v = new List<Vector3>();
+        var tri = new List<int>();
+        var nrm = new List<Vector3>();
+        float run = 0f;
+        for (int i = 0; i < pts.Count; i++)
+        {
+            Vector3 d = (pts[Mathf.Min(i + 1, pts.Count - 1)] - pts[Mathf.Max(i - 1, 0)]).normalized;
+            Vector3 side = Vector3.Cross(Vector3.up, d) * half;
+            if (i > 0) run += (pts[i] - pts[i - 1]).magnitude;
+            if (dash > 0f)
+            {
+                // kesik orta çizgi: her parçayı ayrı dörtgen olarak ekle
+                if (i == pts.Count - 1 || Mathf.Repeat(run, dash * 2f) >= dash) continue;
+                Vector3 n = pts[i + 1];
+                int b0 = v.Count;
+                Vector3 s2 = Vector3.Cross(Vector3.up, (n - pts[i]).normalized) * half;
+                v.Add(pts[i] - side + Vector3.up * y); v.Add(pts[i] + side + Vector3.up * y);
+                v.Add(n - s2 + Vector3.up * y); v.Add(n + s2 + Vector3.up * y);
+                for (int k = 0; k < 4; k++) nrm.Add(Vector3.up);
+                tri.AddRange(new[] { b0, b0 + 2, b0 + 1, b0 + 1, b0 + 2, b0 + 3 });
+                continue;
+            }
+            v.Add(pts[i] - side + Vector3.up * y);
+            v.Add(pts[i] + side + Vector3.up * y);
+            nrm.Add(Vector3.up); nrm.Add(Vector3.up);
+            if (i > 0) { int b = v.Count - 4; tri.AddRange(new[] { b, b + 2, b + 1, b + 1, b + 2, b + 3 }); }
+        }
+        var mesh = new Mesh { name = name };
+        mesh.SetVertices(v);
+        mesh.SetNormals(nrm);
+        mesh.SetTriangles(tri, 0);
+        mesh.RecalculateBounds();
+        var g = new GameObject(name);
+        g.transform.SetParent(t, false);
+        g.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var r = g.AddComponent<MeshRenderer>();
+        r.sharedMaterial = mat;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+    }
+
+    /// <summary>Caddenin iki ucunu birleştiren çevre yolu, çimen zemin ve Kenney Nature Kit (CC0) ormanı.</summary>
+    public static void BuildRing(Transform root)
+    {
+        var t = new GameObject("Cevre_Yolu").transform;
+        t.SetParent(root, false);
+        var pts = RingPath();
+        // Çimen: meydanın altından dünyanın sınırına (meydan zemini üstte kalır)
+        float zN = SeljukBuilding.ZF, zS = WorldS - 6f;
+        Gfx.Box("Cimen", t, new Vector3(0, -0.52f, (zN + zS) / 2f), new Vector3(WorldHalfW * 2f + 12f, 1f, zN - zS), Gfx.Lit(new Color(0.28f, 0.42f, 0.20f), 0.05f), true);
+        Ribbon("Yol_Kenar", t, pts, 5.6f, 0.003f, Gfx.Lit(new Color(0.55f, 0.53f, 0.50f), 0.1f));
+        Ribbon("Yol", t, pts, 5f, 0.006f, Gfx.Lit(new Color(0.16f, 0.17f, 0.19f), 0.25f));
+        Ribbon("Yol_Serit", t, pts, 0.09f, 0.011f, Gfx.Lit(new Color(0.95f, 0.85f, 0.35f), 0.1f), 3f);
+        // Görünmez dünya sınırları (oyuncu ve araba ormanın dışına taşmasın)
+        Wall(t, new Vector3(-WorldHalfW, 5f, (zN + WorldS) / 2f), new Vector3(1f, 10f, zN - WorldS + 2f));
+        Wall(t, new Vector3(WorldHalfW, 5f, (zN + WorldS) / 2f), new Vector3(1f, 10f, zN - WorldS + 2f));
+        Wall(t, new Vector3(0, 5f, WorldS), new Vector3(WorldHalfW * 2f, 10f, 1f));
+        float hw = SalonBuilder.HalfW + 0.5f;
+        Wall(t, new Vector3(-(hw + WorldHalfW) / 2f, 5f, zN + 0.5f), new Vector3(WorldHalfW - hw, 10f, 1f));
+        Wall(t, new Vector3((hw + WorldHalfW) / 2f, 5f, zN + 0.5f), new Vector3(WorldHalfW - hw, 10f, 1f));
+        Forest(t, pts);
+    }
+
+    static void Wall(Transform t, Vector3 center, Vector3 size)
+    {
+        var g = new GameObject("Sinir");
+        g.transform.SetParent(t, false);
+        g.transform.localPosition = center;
+        g.AddComponent<BoxCollider>().size = size;
+    }
+
+    static readonly (string id, float h0, float h1, float w, bool trunk)[] Flora =
+    {
+        ("tree_pineDefaultA", 7f, 11f, 3f, true), ("tree_pineDefaultB", 7f, 11f, 3f, true), ("tree_pineRoundA", 6f, 9f, 3f, true),
+        ("tree_pineRoundC", 6f, 9f, 3f, true), ("tree_pineTallA", 9f, 13f, 3f, true), ("tree_oak", 6f, 9f, 2f, true),
+        ("tree_default", 5f, 8f, 2f, true), ("tree_detailed", 6f, 9f, 2f, true), ("tree_fat", 5f, 7f, 2f, true),
+        ("plant_bushLarge", 1.2f, 2f, 1.5f, false), ("plant_bushDetailed", 0.9f, 1.6f, 1.5f, false),
+        ("rock_largeA", 1.2f, 2.6f, 0.6f, true), ("rock_largeC", 1.2f, 2.4f, 0.6f, true),
+    };
+
+    static void Forest(Transform t, List<Vector3> road)
+    {
+        var protos = new GameObject[Flora.Length];
+        var heights = new float[Flora.Length];
+        float wsum = 0f;
+        for (int i = 0; i < Flora.Length; i++)
+        {
+            protos[i] = Resources.Load<GameObject>("Doga/" + Flora[i].id);
+            if (protos[i] == null) continue;
+            var tmp = Object.Instantiate(protos[i]);
+            var b = new Bounds(); bool any = false;
+            foreach (var r in tmp.GetComponentsInChildren<Renderer>()) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }
+            heights[i] = any ? Mathf.Max(b.size.y, 0.01f) : 1f;
+            Object.DestroyImmediate(tmp);
+            wsum += Flora[i].w;
+        }
+        if (wsum <= 0f) return;
+        var f = new GameObject("Orman").transform;
+        f.SetParent(t, false);
+        var rnd = new System.Random(1903);
+        float R() => (float)rnd.NextDouble();
+        const float step = 6.5f;
+        for (float x = -WorldHalfW + 3f; x < WorldHalfW - 3f; x += step)
+            for (float z = SeljukBuilding.ZF - 3f; z > WorldS + 3f; z -= step)
+            {
+                var p = new Vector3(x + (R() - 0.5f) * step * 0.9f, 0, z + (R() - 0.5f) * step * 0.9f);
+                if (R() < 0.12f) continue;
+                if (Mathf.Abs(p.x) < SeljukBuilding.SquareHalfW && p.z > -133f) continue;        // meydan, cadde, binalar
+                if (Mathf.Abs(p.x) < HalfLen + 14f && Mathf.Abs(p.z - AvenueZ) < 10f) continue;   // cadde uzantısı
+                float best = 1e9f;
+                foreach (var q in road) best = Mathf.Min(best, (q - p).sqrMagnitude);
+                if (best < 9.5f * 9.5f) continue;                                                 // yol kenarı açık kalsın
+                float pick = R() * wsum; int k = 0;
+                for (; k < Flora.Length - 1; k++) { if (protos[k] == null) continue; pick -= Flora[k].w; if (pick <= 0f) break; }
+                if (protos[k] == null) continue;
+                var g = Object.Instantiate(protos[k], f, false);
+                g.name = Flora[k].id;
+                float h = Mathf.Lerp(Flora[k].h0, Flora[k].h1, R());
+                g.transform.localPosition = p;
+                g.transform.localRotation = Quaternion.Euler(0, R() * 360f, 0);
+                g.transform.localScale = Vector3.one * (h / heights[k]);
+                bool bush = !Flora[k].trunk;
+                foreach (var r in g.GetComponentsInChildren<Renderer>())
+                    if (bush) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (Flora[k].trunk)
+                {
+                    // gövde çarpışması: dünya ölçüsünde sabit kalınlık (araba ağaca çarpınca durur)
+                    var c = new GameObject("Govde");
+                    c.transform.SetParent(f, false);
+                    c.transform.localPosition = p + Vector3.up * 2f;
+                    var cc = c.AddComponent<CapsuleCollider>();
+                    cc.radius = Flora[k].id.StartsWith("rock") ? h * 0.45f : 0.4f;
+                    cc.height = 4f;
+                }
+            }
+        StaticBatchingUtility.Combine(f.gameObject);
     }
 
     public static void Car(Transform c, Color paint)

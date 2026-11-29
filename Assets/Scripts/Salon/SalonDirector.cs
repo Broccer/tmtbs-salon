@@ -104,6 +104,7 @@ public partial class SalonDirector : MonoBehaviour
         if (Bell.I) Bell.I.Ring();
         if (tm)
         {
+            if (Driving) EndDrive();
             // Trade of MTBS hesabı: yalnız borsa salonu
             player.Teleport(new Vector3(0, 0, -SalonBuilder.HalfD + 3.2f), Quaternion.identity); // giriş katı, merdiven başı
             chase.Snap();
@@ -170,6 +171,7 @@ public partial class SalonDirector : MonoBehaviour
         var bots = FindObjectsByType<BotTrader>(FindObjectsSortMode.None);
         for (int i = 0; i < movers.Count && i < 2; i++)
         {
+            if (Driving) EndDrive();
             int n = Random.Range(2, 5);
             for (int j = 0; j < n && bots.Length > 0; j++)
                 bots[Random.Range(0, bots.Length)].Rush(movers[i].k, movers[i].move > 0);
@@ -180,11 +182,13 @@ public partial class SalonDirector : MonoBehaviour
     {
         if (view != View.Game)
         {
+            if (Driving) EndDrive();
             // Hesap sekmesi değişince arka plan da değişir (salon ↔ oda)
             if (previewHome != (loginAcc == Market.Account.Mutesebbis && Town.WakeFocus != null)) PreviewPose();
             return;
         }
         WorldUpdate();
+        if (Driving) { if (panel == Panel.None) DriveTick(); else if (InputReader.BackPressed() && !HtmlInput.Open_) ClosePanel(); return; }
         chase.seated = player.SittingOn != null;
         chase.focus = player.SittingOn != null ? player.SittingOn.focus : null;
         if (chase.focus != null) chase.focusCam = player.SittingOn.camLocal;
@@ -1023,9 +1027,10 @@ public partial class SalonDirector : MonoBehaviour
             DrawHud(m, narrow);
         }
 
+        if (Driving && panel == Panel.None) DrawDrive();
         if (panel == Panel.None && wakeStart < 0f)
         {
-            var near = player.Nearest;
+            var near = Driving ? null : player.Nearest;
             if (near != null && !string.IsNullOrEmpty(near.prompt))
             {
                 float pw = Mathf.Min(460, W - 16);
@@ -1047,7 +1052,7 @@ public partial class SalonDirector : MonoBehaviour
                 GUI.Label(new Rect((W - hw) / 2, 128, hw, hh), gc, hintSt);
                 GUI.backgroundColor = ob;
             }
-            if (!HtmlInput.Touch)
+            if (!HtmlInput.Touch && !Driving)
                 GUI.Label(new Rect(14, H - 30, W - 28, 26),
                     Market.I.Tm ? T("WASD yürü · Fareyle sürükle: kamera · Tekerlek: yakınlaş · Shift koş · E kullan (banko, vezne, masa) · M telefon · Esc kapat") : T("WASD yürü · Fareyle sürükle: kamera · Tekerlek: yakınlaş · Shift koş · E kullan / konuş (banko, vezne, durak, büfe, dükkân…) · M telefon · Esc kapat"), small);
         }

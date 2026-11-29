@@ -332,6 +332,7 @@ public partial class SalonDirector
             case Interactable.Kind.JobCenter: OpenPlace("İş", T("İş Bulma Merkezi"), 0); return true;
             case Interactable.Kind.Estate: OpenPlace("Emlak", T("Emlak Ofisi"), 0); return true;
             case Interactable.Kind.CarDealer: OpenPlace("Galeri", T("Araba Galerisi"), 0); return true;
+            case Interactable.Kind.TestDrive: StartDrive(it.arg); return true;
             case Interactable.Kind.Auction: OpenPlace("Müzayede", T("Müzayede Salonu & Galeri"), 0); return true;
             case Interactable.Kind.Shop:
                 shopId = City.ShopIds[it.arg];

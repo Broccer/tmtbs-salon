@@ -56,14 +56,7 @@ public static class SeljukBuilding
         Gfx.Box("Hali_Dis", t, new Vector3(0, 0.006f, -SalonBuilder.HalfD - len / 2f), new Vector3(5f, 0.01f, len), Gfx.Lit(Turquoise, 0.05f));
         Gfx.Box("Hali_Kenar", t, new Vector3(-2.65f, 0.007f, -SalonBuilder.HalfD - len / 2f), new Vector3(0.18f, 0.01f, len), Gfx.Glow(Gold * 0.8f));
         Gfx.Box("Hali_Kenar", t, new Vector3(2.65f, 0.007f, -SalonBuilder.HalfD - len / 2f), new Vector3(0.18f, 0.01f, len), Gfx.Glow(Gold * 0.8f));
-        // Görünmez sınırlar: oyuncu meydandan taşmasın
-        Limit(t, new Vector3(-SquareHalfW, 5f, ZF - SquareDepth / 2f), new Vector3(1f, 10f, SquareDepth + 2f));
-        Limit(t, new Vector3(SquareHalfW, 5f, ZF - SquareDepth / 2f), new Vector3(1f, 10f, SquareDepth + 2f));
-        Limit(t, new Vector3(0f, 5f, ZF - SquareDepth), new Vector3(SquareHalfW * 2f, 10f, 1f));
-        // Cephenin iki yanı: binanın arkasına (salonun yanlarına) geçilmesin
-        float hw = SalonBuilder.HalfW + 0.5f;
-        Limit(t, new Vector3(-(hw + SquareHalfW) / 2f, 5f, ZF + 0.5f), new Vector3(SquareHalfW - hw, 10f, 1f));
-        Limit(t, new Vector3((hw + SquareHalfW) / 2f, 5f, ZF + 0.5f), new Vector3(SquareHalfW - hw, 10f, 1f));
+        // Görünmez sınırlar: City.BuildRing (meydan çevre yolu ve ormana açılır)
     }
 
     static void Limit(Transform t, Vector3 center, Vector3 size)
