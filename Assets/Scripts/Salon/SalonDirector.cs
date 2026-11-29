@@ -60,6 +60,8 @@ public partial class SalonDirector : MonoBehaviour
         PreviewPose();
         try { email = PlayerPrefs.GetString(EmailKey, ""); } catch { }
         try { loginAcc = Flavor.Mt || PlayerPrefs.GetString("mutesebbis_dunya_hesap", "tm") == "mt" ? Market.Account.Mutesebbis : Market.Account.Tmtbs; } catch { }
+        // Web: mutesebbis.tr ana sayfasındaki "Müteşebbis 3D" bağlantısı ?hesap=mt ile gelir → Müteşebbis hesabı seçili açılır
+        if (!string.IsNullOrEmpty(Application.absoluteURL) && Application.absoluteURL.Contains("hesap=mt")) loginAcc = Market.Account.Mutesebbis;
         SocialLogin.Received += OnSocial;
         Podium.Announced += OnAnnounce;
         Market.I.Changed += OnMarket;
