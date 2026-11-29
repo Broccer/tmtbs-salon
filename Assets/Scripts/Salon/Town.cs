@@ -282,6 +282,9 @@ public static class Town
         var frontDoor = Hinge.Make(t, "Dis_Kapi", new Vector3(HX, 0, -0.5f), Quaternion.Euler(0, -90f, 0), 0.98f, 2.13f, 0.07f, Gfx.Lit(new Color(0.35f, 0.2f, 0.12f), 0.4f), -95f, true, Gfx.Lit(new Color(0.85f, 0.7f, 0.3f), 0.9f));
         DoorPoint(t, frontDoor, new Vector3(HX, 0, 0f), "Dış kapıyı aç", "Dış kapıyı kapat", 1.7f);
 
+        // Hazır gerçekçi eşya (Poly Haven); yüklenemezse null → kutu çizimine düşülür
+        Transform M(string id, Vector3 p, float yaw, float fit, bool col = true) => HomeModels.Place(id, t, p, yaw, fit, col);
+
         // ================================================================ oyuncunun odası (x -6.4..-2.56, z -4.4..-0.06)
         // Yatak: başı batı duvarında
         Gfx.Box("Yatak_Govde", t, new Vector3(-5.35f, 0.2f, -3.85f), new Vector3(2.05f, 0.3f, 1.05f), wood, true);
@@ -290,12 +293,18 @@ public static class Town
         Gfx.Box("Yastik", t, new Vector3(-6.02f, 0.54f, -3.85f), new Vector3(0.38f, 0.12f, 0.72f), Gfx.Lit(Color.white, 0.2f));
         Blanket = Gfx.Box("Yorgan", t, new Vector3(-4.97f, 0.505f, -3.85f), new Vector3(1.28f, 0.04f, 1.02f), Gfx.Lit(new Color(0.2f, 0.42f, 0.72f), 0.1f)).transform;
         // Komodin: abajur + telefon (telefon = cep menüsü)
-        Gfx.Box("Komodin", t, new Vector3(-6.12f, 0.25f, -3.0f), new Vector3(0.45f, 0.5f, 0.42f), wood, true);
-        Gfx.Box("Komodin_Cekmece", t, new Vector3(-5.895f, 0.36f, -3.0f), new Vector3(0.01f, 0.14f, 0.34f), lightWood);
-        Gfx.Prim(PrimitiveType.Cylinder, "Abajur_Ayak", t, new Vector3(-6.2f, 0.62f, -2.9f), new Vector3(0.05f, 0.12f, 0.05f), black, false);
-        Gfx.Prim(PrimitiveType.Cylinder, "Abajur", t, new Vector3(-6.2f, 0.82f, -2.9f), new Vector3(0.26f, 0.1f, 0.26f), lampGlow, false);
-        Gfx.Box("Telefon", t, new Vector3(-6.0f, 0.508f, -3.1f), new Vector3(0.08f, 0.012f, 0.16f), black);
-        Gfx.Box("Telefon_Ekran", t, new Vector3(-6.0f, 0.515f, -3.1f), new Vector3(0.068f, 0.002f, 0.14f), Gfx.Glow(new Color(0.3f, 0.65f, 0.95f)));
+        float ns = 0.5f;   // komodin üstü yüksekliği
+        var nightstand = M("ClassicNightstand_01", new Vector3(-6.1f, 0, -3.0f), 90f, 0.5f);
+        if (nightstand != null) ns = HomeModels.Size(nightstand).y;
+        else
+        {
+            Gfx.Box("Komodin", t, new Vector3(-6.12f, 0.25f, -3.0f), new Vector3(0.45f, 0.5f, 0.42f), wood, true);
+            Gfx.Box("Komodin_Cekmece", t, new Vector3(-5.895f, 0.36f, -3.0f), new Vector3(0.01f, 0.14f, 0.34f), lightWood);
+        }
+        Gfx.Prim(PrimitiveType.Cylinder, "Abajur_Ayak", t, new Vector3(-6.2f, ns + 0.12f, -2.9f), new Vector3(0.05f, 0.12f, 0.05f), black, false);
+        Gfx.Prim(PrimitiveType.Cylinder, "Abajur", t, new Vector3(-6.2f, ns + 0.32f, -2.9f), new Vector3(0.26f, 0.1f, 0.26f), lampGlow, false);
+        Gfx.Box("Telefon", t, new Vector3(-6.0f, ns + 0.008f, -3.1f), new Vector3(0.08f, 0.012f, 0.16f), black);
+        Gfx.Box("Telefon_Ekran", t, new Vector3(-6.0f, ns + 0.015f, -3.1f), new Vector3(0.068f, 0.002f, 0.14f), Gfx.Glow(new Color(0.3f, 0.65f, 0.95f)));
         var phone = new GameObject("Telefon_Nokta");
         phone.transform.SetParent(t, false);
         phone.transform.localPosition = new Vector3(-6.0f, 0, -3.1f);
@@ -313,7 +322,8 @@ public static class Town
         Gfx.Box("Klavye", t, new Vector3(-3.35f, 0.768f, -3.92f), new Vector3(0.45f, 0.018f, 0.15f), black);
         Gfx.Box("Fare", t, new Vector3(-3.0f, 0.768f, -3.92f), new Vector3(0.06f, 0.02f, 0.1f), black);
         Gfx.Prim(PrimitiveType.Cylinder, "Kupa", t, new Vector3(-3.8f, 0.81f, -3.95f), new Vector3(0.08f, 0.05f, 0.08f), Gfx.Lit(new Color(0.85f, 0.2f, 0.2f), 0.4f), false);
-        Chair(t, new Vector3(-3.35f, 0, -3.5f), 180f, black);
+        if (M("dining_chair_02", new Vector3(-3.35f, 0, -3.45f), 180f, 0.48f) == null) Chair(t, new Vector3(-3.35f, 0, -3.5f), 180f, black);
+        M("desk_lamp_arm_01", new Vector3(-3.82f, 0.76f, -4.18f), 150f, 0.32f, false);
         var pc = new GameObject("Bilgisayar");
         pc.transform.SetParent(t, false);
         pc.transform.localPosition = new Vector3(-3.35f, 0, -4.08f);
@@ -345,15 +355,21 @@ public static class Town
         wl.pair = wr; wr.pair = wl;
         DoorPoint(t, wl, new Vector3(wcx, 0, -1.05f), "Gardırobu aç", "Gardırobu kapat", 1.3f);
         // Kitaplık, halı, çamaşır sepeti, oda seviyesi levhası
-        Gfx.Box("Kitaplik", t, new Vector3(-6.22f, 0.9f, -1.55f), new Vector3(0.32f, 1.8f, 0.9f), wood, true);
-        for (int r = 0; r < 3; r++) Books(t, new Vector3(-6.08f, 0.42f + r * 0.48f, -1.9f), 8 - r, 0, 1);
+        if (M("Shelf_01", new Vector3(-6.18f, 0, -1.55f), 90f, 0.85f) == null)
+        {
+            Gfx.Box("Kitaplik", t, new Vector3(-6.22f, 0.9f, -1.55f), new Vector3(0.32f, 1.8f, 0.9f), wood, true);
+            for (int r = 0; r < 3; r++) Books(t, new Vector3(-6.08f, 0.42f + r * 0.48f, -1.9f), 8 - r, 0, 1);
+        }
         Gfx.Box("Hali", t, new Vector3(-4.3f, 0.025f, -2.15f), new Vector3(1.9f, 0.01f, 1.3f), Gfx.Lit(new Color(0.62f, 0.18f, 0.16f), 0.05f));
         Gfx.Box("Hali_Kenar", t, new Vector3(-4.3f, 0.027f, -2.15f), new Vector3(1.6f, 0.01f, 1.0f), Gfx.Lit(new Color(0.85f, 0.72f, 0.45f), 0.05f));
         Gfx.Prim(PrimitiveType.Cylinder, "Sepet", t, new Vector3(-2.88f, 0.22f, -0.42f), new Vector3(0.38f, 0.22f, 0.38f), Gfx.Lit(new Color(0.72f, 0.6f, 0.4f), 0.1f), false);
         Gfx.Box("Seviye_Levha", t, new Vector3(-2.61f, 1.95f, -3.2f), new Vector3(0.03f, 0.55f, 1.35f), Gfx.Lit(Panel, 0.8f));
         LevelSign = Gfx.Text("Seviye_Yazi", t, new Vector3(-2.63f, 1.95f, -3.2f), Quaternion.LookRotation(Vector3.right), Loc.T("EV SEVİYESİ 1\n<size=60>Odan</size>"), 0.085f, Gold);
-        Gfx.Box("Duvar_Saati", t, new Vector3(-4.3f, 2.2f, -0.13f), new Vector3(0.36f, 0.36f, 0.03f), white);
-        Gfx.Text("Saat_Yazi", t, new Vector3(-4.3f, 2.2f, -0.15f), Quaternion.LookRotation(Vector3.forward), "<b>7:00</b>", 0.08f, new Color(0.1f, 0.1f, 0.1f));
+        if (M("wall_clock", new Vector3(-4.3f, 2.0f, -0.12f), 180f, 0.34f, false) == null)
+        {
+            Gfx.Box("Duvar_Saati", t, new Vector3(-4.3f, 2.2f, -0.13f), new Vector3(0.36f, 0.36f, 0.03f), white);
+            Gfx.Text("Saat_Yazi", t, new Vector3(-4.3f, 2.2f, -0.15f), Quaternion.LookRotation(Vector3.forward), "<b>7:00</b>", 0.08f, new Color(0.1f, 0.1f, 0.1f));
+        }
 
         // ================================================================ anne-babanın odası (x -6.4..-2.56, z 0.06..4.4)
         Gfx.Box("Cift_Yatak", t, new Vector3(-5.35f, 0.2f, 2.75f), new Vector3(2.05f, 0.3f, 1.6f), wood, true);
@@ -366,7 +382,7 @@ public static class Town
             Gfx.Box("Komodin", t, new Vector3(-6.12f, 0.25f, z), new Vector3(0.45f, 0.5f, 0.42f), wood, true);
             Gfx.Prim(PrimitiveType.Cylinder, "Abajur", t, new Vector3(-6.15f, 0.7f, z), new Vector3(0.22f, 0.1f, 0.22f), lampGlow, false);
         }
-        Gfx.Box("Sifonyer", t, new Vector3(-3.7f, 0.4f, 0.33f), new Vector3(1.2f, 0.8f, 0.45f), wood, true);
+        if (M("drawer_cabinet", new Vector3(-3.7f, 0, 0.36f), 0f, 1.1f) == null) Gfx.Box("Sifonyer", t, new Vector3(-3.7f, 0.4f, 0.33f), new Vector3(1.2f, 0.8f, 0.45f), wood, true);
         Gfx.Box("Ayna", t, new Vector3(-3.7f, 1.45f, 0.1f), new Vector3(0.8f, 0.85f, 0.02f), Gfx.Glow(new Color(0.78f, 0.84f, 0.88f) * 0.8f));
         Plant(t, new Vector3(-3.0f, 0, 3.9f), 0.9f);
         Gfx.Box("Hali", t, new Vector3(-4.0f, 0.025f, 2.75f), new Vector3(1.2f, 0.01f, 2.2f), Gfx.Lit(new Color(0.85f, 0.8f, 0.7f), 0.05f));
@@ -377,28 +393,46 @@ public static class Town
         Gfx.Box("Buzdolabi_Kol", t, new Vector3(-1.72f, 1.55f, 3.69f), new Vector3(0.03f, 0.5f, 0.03f), black);
         Gfx.Box("Buzdolabi_Kol", t, new Vector3(-1.72f, 0.85f, 3.69f), new Vector3(0.03f, 0.5f, 0.03f), black);
         Gfx.Box("Ust_Dolap", t, new Vector3(-2.0f, 2.3f, 4.1f), new Vector3(0.75f, 0.4f, 0.6f), white);
-        Gfx.Box("Tezgah_Alt", t, new Vector3(0.85f, 0.43f, 4.08f), new Vector3(4.9f, 0.86f, 0.62f), white, true);
-        Gfx.Box("Tezgah", t, new Vector3(0.85f, 0.885f, 4.06f), new Vector3(4.95f, 0.05f, 0.66f), marble);
-        for (float x = -1.3f; x < 3.3f; x += 0.6f)
-            Gfx.Box("Dolap_Cizgi", t, new Vector3(x, 0.45f, 3.765f), new Vector3(0.008f, 0.78f, 0.005f), Gfx.Lit(new Color(0.7f, 0.7f, 0.68f), 0.3f));
-        // Ocak + fırın + davlumbaz
-        Gfx.Box("Ocak", t, new Vector3(-0.7f, 0.913f, 4.06f), new Vector3(0.6f, 0.01f, 0.55f), black);
-        foreach (int sx in new[] { -1, 1 })
-            foreach (int sz in new[] { -1, 1 })
-                Gfx.Prim(PrimitiveType.Cylinder, "Goz", t, new Vector3(-0.7f + sx * 0.14f, 0.92f, 4.06f + sz * 0.13f), new Vector3(0.16f, 0.004f, 0.16f), Gfx.Lit(new Color(0.25f, 0.25f, 0.27f), 0.6f), false);
-        Gfx.Box("Firin_Kapak", t, new Vector3(-0.7f, 0.45f, 3.765f), new Vector3(0.58f, 0.55f, 0.01f), Gfx.Lit(new Color(0.1f, 0.1f, 0.12f), 0.9f));
-        Gfx.Box("Firin_Kol", t, new Vector3(-0.7f, 0.78f, 3.74f), new Vector3(0.5f, 0.025f, 0.025f), steel);
+        // Ocak (hazır model, tezgâhın arasında yerde durur) + davlumbaz; model yoksa tezgâh üstü ocak + fırın kapağı
+        var stove = M("electric_stove", new Vector3(-0.7f, 0, 4.07f), 180f, 0.62f);
+        var cabinetLine = Gfx.Lit(new Color(0.7f, 0.7f, 0.68f), 0.3f);
+        if (stove != null)
+        {
+            Gfx.Box("Tezgah_Alt", t, new Vector3(-1.31f, 0.43f, 4.08f), new Vector3(0.58f, 0.86f, 0.62f), white, true);
+            Gfx.Box("Tezgah", t, new Vector3(-1.31f, 0.885f, 4.06f), new Vector3(0.6f, 0.05f, 0.66f), marble);
+            Gfx.Box("Tezgah_Alt", t, new Vector3(1.46f, 0.43f, 4.08f), new Vector3(3.68f, 0.86f, 0.62f), white, true);
+            Gfx.Box("Tezgah", t, new Vector3(1.46f, 0.885f, 4.06f), new Vector3(3.7f, 0.05f, 0.66f), marble);
+            for (float x = 0.2f; x < 3.3f; x += 0.6f)
+                Gfx.Box("Dolap_Cizgi", t, new Vector3(x, 0.45f, 3.765f), new Vector3(0.008f, 0.78f, 0.005f), cabinetLine);
+        }
+        else
+        {
+            Gfx.Box("Tezgah_Alt", t, new Vector3(0.85f, 0.43f, 4.08f), new Vector3(4.9f, 0.86f, 0.62f), white, true);
+            Gfx.Box("Tezgah", t, new Vector3(0.85f, 0.885f, 4.06f), new Vector3(4.95f, 0.05f, 0.66f), marble);
+            for (float x = -1.3f; x < 3.3f; x += 0.6f)
+                Gfx.Box("Dolap_Cizgi", t, new Vector3(x, 0.45f, 3.765f), new Vector3(0.008f, 0.78f, 0.005f), cabinetLine);
+            Gfx.Box("Ocak", t, new Vector3(-0.7f, 0.913f, 4.06f), new Vector3(0.6f, 0.01f, 0.55f), black);
+            foreach (int sx in new[] { -1, 1 })
+                foreach (int sz in new[] { -1, 1 })
+                    Gfx.Prim(PrimitiveType.Cylinder, "Goz", t, new Vector3(-0.7f + sx * 0.14f, 0.92f, 4.06f + sz * 0.13f), new Vector3(0.16f, 0.004f, 0.16f), Gfx.Lit(new Color(0.25f, 0.25f, 0.27f), 0.6f), false);
+            Gfx.Box("Firin_Kapak", t, new Vector3(-0.7f, 0.45f, 3.765f), new Vector3(0.58f, 0.55f, 0.01f), Gfx.Lit(new Color(0.1f, 0.1f, 0.12f), 0.9f));
+            Gfx.Box("Firin_Kol", t, new Vector3(-0.7f, 0.78f, 3.74f), new Vector3(0.5f, 0.025f, 0.025f), steel);
+            Gfx.Prim(PrimitiveType.Cylinder, "Tencere", t, new Vector3(-0.84f, 0.99f, 3.94f), new Vector3(0.24f, 0.07f, 0.24f), steel, false);
+        }
         Gfx.Box("Davlumbaz", t, new Vector3(-0.7f, 1.75f, 4.15f), new Vector3(0.66f, 0.22f, 0.5f), steel);
         Gfx.Box("Davlumbaz_Baca", t, new Vector3(-0.7f, 2.28f, 4.28f), new Vector3(0.3f, 0.86f, 0.22f), steel);
-        Gfx.Prim(PrimitiveType.Cylinder, "Tencere", t, new Vector3(-0.84f, 0.99f, 3.94f), new Vector3(0.24f, 0.07f, 0.24f), steel, false);
         // Evye + batarya (pencere altında), bulaşık makinesi, mikrodalga, su ısıtıcı
         Gfx.Box("Evye", t, new Vector3(0.9f, 0.9f, 4.05f), new Vector3(0.72f, 0.012f, 0.46f), Gfx.Lit(new Color(0.55f, 0.57f, 0.6f), 0.9f));
         Gfx.Prim(PrimitiveType.Cylinder, "Batarya", t, new Vector3(0.9f, 1.03f, 4.3f), new Vector3(0.04f, 0.13f, 0.04f), steel, false);
         Gfx.Box("Batarya_Agiz", t, new Vector3(0.9f, 1.15f, 4.2f), new Vector3(0.03f, 0.03f, 0.2f), steel);
         Gfx.Box("Bulasik_Makinesi", t, new Vector3(2.0f, 0.45f, 3.765f), new Vector3(0.58f, 0.8f, 0.01f), steel);
-        Gfx.Box("Mikrodalga", t, new Vector3(2.85f, 1.06f, 4.15f), new Vector3(0.5f, 0.3f, 0.36f), black);
-        Gfx.Box("Mikrodalga_Cam", t, new Vector3(2.8f, 1.06f, 3.968f), new Vector3(0.32f, 0.2f, 0.005f), Gfx.Glow(new Color(0.25f, 0.22f, 0.15f)));
-        Gfx.Prim(PrimitiveType.Cylinder, "Su_Isitici", t, new Vector3(-1.3f, 1.0f, 4.15f), new Vector3(0.16f, 0.11f, 0.16f), white, false);
+        if (M("vintage_microwave", new Vector3(2.85f, 0.91f, 4.12f), 180f, 0.5f) == null)
+        {
+            Gfx.Box("Mikrodalga", t, new Vector3(2.85f, 1.06f, 4.15f), new Vector3(0.5f, 0.3f, 0.36f), black);
+            Gfx.Box("Mikrodalga_Cam", t, new Vector3(2.8f, 1.06f, 3.968f), new Vector3(0.32f, 0.2f, 0.005f), Gfx.Glow(new Color(0.25f, 0.22f, 0.15f)));
+        }
+        if (M("vintage_electric_kettle", new Vector3(-1.3f, 0.91f, 4.12f), 200f, 0.24f, false) == null)
+            Gfx.Prim(PrimitiveType.Cylinder, "Su_Isitici", t, new Vector3(-1.3f, 1.0f, 4.15f), new Vector3(0.16f, 0.11f, 0.16f), white, false);
         Gfx.Box("Ust_Dolap", t, new Vector3(2.52f, 1.85f, 4.22f), new Vector3(1.55f, 0.7f, 0.35f), white);
         Gfx.Box("Ust_Dolap", t, new Vector3(-1.32f, 1.85f, 4.22f), new Vector3(0.56f, 0.7f, 0.35f), white);
         // Ada (bar tabureli)
@@ -406,6 +440,7 @@ public static class Town
         Gfx.Box("Ada_Ust", t, new Vector3(0.6f, 0.94f, 2.22f), new Vector3(2.45f, 0.04f, 1.0f), marble);
         foreach (float x in new[] { -0.2f, 0.6f, 1.4f })
         {
+            if (M("bar_chair_round_01", new Vector3(x, 0, 1.45f), 0f, 0.42f) != null) continue;
             Gfx.Prim(PrimitiveType.Cylinder, "Tabure", t, new Vector3(x, 0.72f, 1.5f), new Vector3(0.38f, 0.03f, 0.38f), black, false);
             Gfx.Prim(PrimitiveType.Cylinder, "Tabure_Ayak", t, new Vector3(x, 0.36f, 1.5f), new Vector3(0.05f, 0.36f, 0.05f), steel, false);
             Gfx.Prim(PrimitiveType.Cylinder, "Tabure_Taban", t, new Vector3(x, 0.02f, 1.5f), new Vector3(0.3f, 0.01f, 0.3f), steel, false);
@@ -428,8 +463,8 @@ public static class Town
                 Gfx.Box("Masa_Ayak", t, new Vector3(4.7f + sx * 0.68f, 0.36f, 3.0f + sz * 0.38f), new Vector3(0.05f, 0.72f, 0.05f), wood, true);
         foreach (float x in new[] { 4.35f, 5.05f })
         {
-            Chair(t, new Vector3(x, 0, 2.35f), 0f, wood);
-            Chair(t, new Vector3(x, 0, 3.65f), 180f, wood);
+            if (M("dining_chair_02", new Vector3(x, 0, 2.38f), 0f, 0.48f) == null) Chair(t, new Vector3(x, 0, 2.35f), 0f, wood);
+            if (M("dining_chair_02", new Vector3(x, 0, 3.62f), 180f, 0.48f) == null) Chair(t, new Vector3(x, 0, 3.65f), 180f, wood);
         }
         Gfx.Prim(PrimitiveType.Cylinder, "Vazo", t, new Vector3(4.7f, 0.88f, 3.0f), new Vector3(0.12f, 0.12f, 0.12f), Gfx.Lit(new Color(0.2f, 0.45f, 0.6f), 0.6f), false);
         Gfx.Prim(PrimitiveType.Sphere, "Cicek", t, new Vector3(4.7f, 1.05f, 3.0f), new Vector3(0.2f, 0.16f, 0.2f), Gfx.Lit(new Color(0.9f, 0.35f, 0.45f), 0.2f), false);
@@ -443,27 +478,40 @@ public static class Town
         Gfx.Box("Ses_Cubugu", t, new Vector3(1.0f, 0.53f, -4.05f), new Vector3(0.9f, 0.07f, 0.1f), black);
         Plant(t, new Vector3(-0.3f, 0, -4.05f), 0.6f);
         // Babanın koltuğu (TV'ye bakar)
-        Gfx.Box("Koltuk", t, new Vector3(1.0f, 0.25f, -1.85f), new Vector3(0.85f, 0.5f, 0.75f), armFabric, true);
-        Gfx.Box("Koltuk_Sirt", t, new Vector3(1.0f, 0.78f, -1.47f), new Vector3(0.85f, 0.75f, 0.18f), armFabric, true);
-        foreach (int s in new[] { -1, 1 })
-            Gfx.Box("Koltuk_Kol", t, new Vector3(1.0f + s * 0.38f, 0.62f, -1.85f), new Vector3(0.12f, 0.26f, 0.75f), armFabric);
+        if (M("ArmChair_01", new Vector3(1.0f, 0, -1.75f), 180f, 0.85f) == null)
+        {
+            Gfx.Box("Koltuk", t, new Vector3(1.0f, 0.25f, -1.85f), new Vector3(0.85f, 0.5f, 0.75f), armFabric, true);
+            Gfx.Box("Koltuk_Sirt", t, new Vector3(1.0f, 0.78f, -1.47f), new Vector3(0.85f, 0.75f, 0.18f), armFabric, true);
+            foreach (int s in new[] { -1, 1 })
+                Gfx.Box("Koltuk_Kol", t, new Vector3(1.0f + s * 0.38f, 0.62f, -1.85f), new Vector3(0.12f, 0.26f, 0.75f), armFabric);
+        }
+        M("side_table_01", new Vector3(1.75f, 0, -1.8f), 0f, 0.45f);
         // Kanepe (oda duvarına dayalı, doğuya bakar) + yastıklar
-        Gfx.Box("Kanepe", t, new Vector3(-2.0f, 0.25f, -2.9f), new Vector3(0.85f, 0.5f, 2.1f), fabric, true);
-        Gfx.Box("Kanepe_Sirt", t, new Vector3(-2.33f, 0.72f, -2.9f), new Vector3(0.18f, 0.6f, 2.1f), fabric, true);
-        foreach (float z in new[] { -3.88f, -1.92f })
-            Gfx.Box("Kanepe_Kol", t, new Vector3(-2.0f, 0.6f, z), new Vector3(0.85f, 0.24f, 0.14f), fabric);
-        Gfx.Box("Kirlent", t, new Vector3(-2.15f, 0.65f, -3.55f), new Vector3(0.14f, 0.36f, 0.36f), Gfx.Lit(new Color(0.85f, 0.65f, 0.2f), 0.1f));
-        Gfx.Box("Kirlent", t, new Vector3(-2.15f, 0.65f, -2.25f), new Vector3(0.14f, 0.36f, 0.36f), Gfx.Lit(new Color(0.2f, 0.5f, 0.55f), 0.1f));
+        if (M("sofa_02", new Vector3(-1.98f, 0, -2.9f), 90f, 2.1f) == null)
+        {
+            Gfx.Box("Kanepe", t, new Vector3(-2.0f, 0.25f, -2.9f), new Vector3(0.85f, 0.5f, 2.1f), fabric, true);
+            Gfx.Box("Kanepe_Sirt", t, new Vector3(-2.33f, 0.72f, -2.9f), new Vector3(0.18f, 0.6f, 2.1f), fabric, true);
+            foreach (float z in new[] { -3.88f, -1.92f })
+                Gfx.Box("Kanepe_Kol", t, new Vector3(-2.0f, 0.6f, z), new Vector3(0.85f, 0.24f, 0.14f), fabric);
+            Gfx.Box("Kirlent", t, new Vector3(-2.15f, 0.65f, -3.55f), new Vector3(0.14f, 0.36f, 0.36f), Gfx.Lit(new Color(0.85f, 0.65f, 0.2f), 0.1f));
+            Gfx.Box("Kirlent", t, new Vector3(-2.15f, 0.65f, -2.25f), new Vector3(0.14f, 0.36f, 0.36f), Gfx.Lit(new Color(0.2f, 0.5f, 0.55f), 0.1f));
+        }
         Gfx.Box("Tablo", t, new Vector3(-2.43f, 1.7f, -2.9f), new Vector3(0.03f, 0.65f, 1.1f), Gfx.Lit(new Color(0.25f, 0.4f, 0.55f), 0.2f));
         Gfx.Box("Tablo_Gunes", t, new Vector3(-2.41f, 1.82f, -2.7f), new Vector3(0.01f, 0.2f, 0.2f), Gfx.Lit(new Color(0.95f, 0.75f, 0.3f), 0.2f));
         // Sehpa + çay bardakları, kumanda; halı
-        Gfx.Box("Sehpa", t, new Vector3(-0.15f, 0.4f, -2.95f), new Vector3(1.0f, 0.04f, 0.55f), lightWood, true);
-        foreach (int sx in new[] { -1, 1 })
-            foreach (int sz in new[] { -1, 1 })
-                Gfx.Box("Sehpa_Ayak", t, new Vector3(-0.15f + sx * 0.45f, 0.19f, -2.95f + sz * 0.22f), new Vector3(0.04f, 0.38f, 0.04f), lightWood);
+        float ct = 0.42f;   // sehpa üstü
+        var coffee = M("modern_coffee_table_01", new Vector3(-0.15f, 0, -2.95f), 0f, 1.05f);
+        if (coffee != null) ct = HomeModels.Size(coffee).y;
+        else
+        {
+            Gfx.Box("Sehpa", t, new Vector3(-0.15f, 0.4f, -2.95f), new Vector3(1.0f, 0.04f, 0.55f), lightWood, true);
+            foreach (int sx in new[] { -1, 1 })
+                foreach (int sz in new[] { -1, 1 })
+                    Gfx.Box("Sehpa_Ayak", t, new Vector3(-0.15f + sx * 0.45f, 0.19f, -2.95f + sz * 0.22f), new Vector3(0.04f, 0.38f, 0.04f), lightWood);
+        }
         foreach (float x in new[] { -0.4f, -0.25f })
-            Gfx.Prim(PrimitiveType.Cylinder, "Cay_Bardagi", t, new Vector3(x, 0.46f, -2.85f), new Vector3(0.06f, 0.04f, 0.06f), Gfx.Lit(new Color(0.6f, 0.2f, 0.08f), 0.6f), false);
-        Gfx.Box("Kumanda", t, new Vector3(0.15f, 0.43f, -3.0f), new Vector3(0.05f, 0.02f, 0.16f), black);
+            Gfx.Prim(PrimitiveType.Cylinder, "Cay_Bardagi", t, new Vector3(x, ct + 0.04f, -2.85f), new Vector3(0.06f, 0.04f, 0.06f), Gfx.Lit(new Color(0.6f, 0.2f, 0.08f), 0.6f), false);
+        Gfx.Box("Kumanda", t, new Vector3(0.15f, ct + 0.01f, -3.0f), new Vector3(0.05f, 0.02f, 0.16f), black);
         Gfx.Box("Hali", t, new Vector3(-0.3f, 0.024f, -2.85f), new Vector3(3.0f, 0.01f, 2.2f), Gfx.Lit(new Color(0.55f, 0.16f, 0.18f), 0.05f));
         Gfx.Box("Hali_Ic", t, new Vector3(-0.3f, 0.026f, -2.85f), new Vector3(2.6f, 0.01f, 1.8f), Gfx.Lit(new Color(0.8f, 0.68f, 0.5f), 0.05f));
         Gfx.Box("Hali_Gobek", t, new Vector3(-0.3f, 0.028f, -2.85f), new Vector3(1.2f, 0.01f, 0.8f), Gfx.Lit(new Color(0.2f, 0.3f, 0.5f), 0.05f));

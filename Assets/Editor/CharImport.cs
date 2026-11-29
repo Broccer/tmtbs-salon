@@ -57,6 +57,40 @@ public class CharImport : AssetPostprocessor
         mi.clipAnimations = clips.Take(1).ToArray();
     }
 
+    /// <summary>
+    /// Mixamo FBX malzemeleri dokusuz geliyordu (karakterler beyaz heykel gibiydi). Çıkarılmış dokuları bağla:
+    /// "Ch33_body" → CharTex/&lt;ad&gt;/Ch33_1001_Diffuse.png, "Ch33_hair" → Ch33_1002_Diffuse.png (+ normal).
+    /// </summary>
+    public override int GetPostprocessOrder() => 1000;   // Unity'nin malzeme tanımı adımından SONRA çalış
+
+    void OnPreprocessMaterialDescription(UnityEditor.AssetImporters.MaterialDescription d, Material m, AnimationClip[] a) => BindCharTextures(m);
+    void OnPostprocessMaterial(Material m) => BindCharTextures(m);
+
+    void BindCharTextures(Material m)
+    {
+        if (!assetPath.StartsWith(CharDir)) return;
+        string dir = TexDir + "/" + Path.GetFileNameWithoutExtension(assetPath);
+        int us = m.name.IndexOf('_');
+        if (us <= 0 || !Directory.Exists(dir)) return;
+        string prefix = m.name.Substring(0, us);
+        string part = m.name.ToLowerInvariant().Contains("hair") ? "1002" : "1001";
+        var diff = AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{prefix}_{part}_Diffuse.png");
+        if (diff == null) return;
+        m.mainTexture = diff;
+        m.color = Color.white;
+        var nor = AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{prefix}_{part}_Normal.png");
+        if (nor != null && m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", nor); m.EnableKeyword("_NORMALMAP"); }
+        if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.25f);
+        if (part == "1002" && m.HasProperty("_Mode"))
+        {
+            // saç: kesme saydamlık (Standard "Cutout")
+            m.SetFloat("_Mode", 1f);
+            m.SetFloat("_Cutoff", 0.45f);
+            m.EnableKeyword("_ALPHATEST_ON");
+            m.renderQueue = 2450;
+        }
+    }
+
     void OnPreprocessTexture()
     {
         if (!assetPath.StartsWith(TexDir)) return;
