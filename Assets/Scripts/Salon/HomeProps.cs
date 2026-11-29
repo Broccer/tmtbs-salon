@@ -144,3 +144,116 @@ public class TvFlicker : MonoBehaviour
         if (k >= 1f) Next();
     }
 }
+
+/// <summary>
+/// Yatağın yorganı: tek parça yumuşak örtü ağı (kenarları yuvarlanıp yanlardan ve ayak ucundan sarkar,
+/// altında uyuyan varsa bacak/gövde hizasında kabarır, üstünde hafif kırışıklar) + baş ucunda beyaz çarşaf kıvrımı.
+/// Kök yatağın AYAK ucunda, şilte üstü hizasında; yorgan -x yönüne (yastığa doğru) uzanır.
+/// <see cref="Set"/>: cover 1 = serili, 0 = ayak ucuna katlanmış.
+/// </summary>
+public class Duvet : MonoBehaviour
+{
+    const int NA = 30, NB = 22;                       // uzunluk / en boyunca köşe sayısı
+    const float Drape = 0.25f, FullLen = 1.3f, FoldLen = 0.45f, R = 0.07f;
+    float width;
+    Mesh mesh;
+    Vector3[] verts;
+    Transform fold;
+
+    public static Duvet Make(Transform parent, Vector3 footTopLocal, float width, Material cloth, Material sheet)
+    {
+        var root = new GameObject("Yorgan").transform;
+        root.SetParent(parent, false);
+        root.localPosition = footTopLocal;
+        var d = root.gameObject.AddComponent<Duvet>();
+        d.width = width;
+        d.mesh = new Mesh { name = "Yorgan" };
+        d.mesh.MarkDynamic();
+        d.verts = new Vector3[NA * NB * 2];   // ikinci yarı: arka yüz (ayrı köşeler, normaller birbirini silmesin)
+        var uv = new Vector2[NA * NB * 2];
+        for (int i = 0; i < NA; i++)
+            for (int j = 0; j < NB; j++) uv[i * NB + j] = uv[NA * NB + i * NB + j] = new Vector2(i / (NA - 1f), j / (NB - 1f));
+        // çift yüzlü: alttan bakınca da görünsün
+        var tris = new int[(NA - 1) * (NB - 1) * 12];
+        int k = 0;
+        for (int i = 0; i < NA - 1; i++)
+            for (int j = 0; j < NB - 1; j++)
+            {
+                int a = i * NB + j, b = a + 1, c = a + NB, e = c + 1;
+                tris[k++] = a; tris[k++] = b; tris[k++] = c;
+                tris[k++] = b; tris[k++] = e; tris[k++] = c;
+                int o = NA * NB;
+                tris[k++] = a + o; tris[k++] = c + o; tris[k++] = b + o;
+                tris[k++] = b + o; tris[k++] = c + o; tris[k++] = e + o;
+            }
+        d.mesh.vertices = d.verts;
+        d.mesh.uv = uv;
+        d.mesh.triangles = tris;
+        var go = new GameObject("Yorgan_Ortu");
+        go.transform.SetParent(root, false);
+        go.AddComponent<MeshFilter>().sharedMesh = d.mesh;
+        var mr = go.AddComponent<MeshRenderer>();
+        mr.sharedMaterial = cloth;
+        d.fold = Gfx.Box("Carsaf_Kivrim", root, Vector3.zero, Vector3.one, sheet).transform;
+        d.Set(1f, false);
+        return d;
+    }
+
+    /// <summary>e0..e1 arasında 0→1 yumuşak geçiş (GLSL smoothstep; Unity'nin Mathf.SmoothStep'i farklıdır).</summary>
+    static float Ramp(float e0, float e1, float x) { float t = Mathf.Clamp01((x - e0) / (e1 - e0)); return t * t * (3f - 2f * t); }
+
+    /// <summary>Kenardan taşma mesafesi d → (yatay çıkıntı, düşüş): önce R yarıçaplı yuvarlak kenar, sonra dik sarkma.</summary>
+    static Vector2 Edge(float d)
+    {
+        if (d <= 0f) return new Vector2(d, 0f);
+        float arc = Mathf.PI * R / 2f;
+        if (d <= arc) { float t = d / R; return new Vector2(R * Mathf.Sin(t), R * (1f - Mathf.Cos(t))); }
+        return new Vector2(R + (d - arc) * 0.08f, R + (d - arc));   // sarkan kısım hafif dışa açılır
+    }
+
+    /// <param name="cover">1 serili, 0 ayak ucuna katlı.</param>
+    /// <param name="sleeper">Altında biri yatıyor: yorgan bacak ve gövdenin üstünde kabarır.</param>
+    public void Set(float cover, bool sleeper)
+    {
+        cover = Mathf.Clamp01(cover);
+        float len = Mathf.Lerp(FoldLen, FullLen, cover);
+        float baseH = Mathf.Lerp(0.16f, 0.035f, cover);               // katlanınca kat kat kalınlaşır
+        float hw = width / 2f;
+        float maxDrop = baseH + Drape;
+        float over = Mathf.PI * R / 2f + (maxDrop - R);                // kenardan sarkan kumaş boyu
+        for (int i = 0; i < NA; i++)
+        {
+            float a = Mathf.Lerp(-over, len, i / (NA - 1f));           // <0: ayak ucundan sarkan kısım
+            Vector2 ea = Edge(-a);
+            float aa = Mathf.Max(a, 0f);
+            for (int j = 0; j < NB; j++)
+            {
+                float b = Mathf.Lerp(-(hw + over), hw + over, j / (NB - 1f));
+                Vector2 eb = Edge(Mathf.Abs(b) - hw);
+                float bb = Mathf.Clamp(b, -hw, hw);
+                // üst yüz yüksekliği: taban + (uyuyan varsa) gövde kabarıklığı + hafif kırışık
+                float h = baseH;
+                if (sleeper)
+                {
+                    float along = Mathf.Lerp(0.2f, 0.29f, Ramp(0.3f, 0.95f, aa)) * Ramp(0f, 0.25f, aa);
+                    float across = Mathf.Exp(-(bb * bb) / (0.34f * 0.34f));
+                    h += along * across * cover;
+                }
+                h += 0.008f * Mathf.Sin(aa * 9f + bb * 4f) * Mathf.Sin(bb * 13f + 1.3f);
+                if (cover < 1f) h += (1f - cover) * 0.03f * Mathf.Sin(aa * 25f);   // katlanırken dalgalanır
+                float drop = Mathf.Max(ea.y, eb.y);
+                float y = Mathf.Max(h - drop, -Drape);
+                float x = a >= 0f ? -a : ea.x;                            // kök ayak ucunda, yorgan -x'e uzanır
+                float z = Mathf.Sign(b) * (Mathf.Abs(b) <= hw ? Mathf.Abs(b) : hw + eb.x);
+                verts[i * NB + j] = verts[NA * NB + i * NB + j] = new Vector3(x, y, z);
+            }
+        }
+        mesh.vertices = verts;
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        // çarşaf kıvrımı yalnız serili yorganın baş ucunda görünür
+        fold.gameObject.SetActive(cover > 0.35f);
+        fold.localPosition = new Vector3(-len + 0.09f, baseH + 0.012f, 0);
+        fold.localScale = new Vector3(0.18f, 0.02f, width - 0.04f);
+    }
+}

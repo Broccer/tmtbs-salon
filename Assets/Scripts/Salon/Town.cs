@@ -24,7 +24,8 @@ public static class Town
     public static Vector3 LoginCam => W(-3.15f, -0.55f) + Vector3.up * 1.7f;
     public static Vector3 LoginLook => W(-4.6f, -2.9f) + Vector3.up * 1.0f;
     public static Vector3 LoginStand => W(-3.75f, -2.85f);
-    public static Transform Father, Blanket, WakeFocus, PhonePoint;
+    public static Transform Father, WakeFocus, PhonePoint;
+    public static Duvet Bedding;
     public static TextMesh LevelSign;
     /// <summary>Bankanın kapısının önü (dışarıda).</summary>
     public static Vector3 BankDoorOutside => new Vector3(BankX - 12f, 0, Z);
@@ -187,7 +188,7 @@ public static class Town
 
     static void Plant(Transform t, Vector3 p, float s)
     {
-        Gfx.Prim(PrimitiveType.Cylinder, "Saksi", t, p + new Vector3(0, 0.18f * s, 0), new Vector3(0.36f, 0.18f, 0.36f) * s, Gfx.Lit(new Color(0.62f, 0.32f, 0.2f), 0.2f), false);
+        Gfx.Prim(PrimitiveType.Cylinder, "Saksi", t, p + new Vector3(0, 0.18f * s, 0), new Vector3(0.36f, 0.18f, 0.36f) * s, Gfx.Lit(new Color(0.62f, 0.32f, 0.2f), 0.2f), true);
         var leaf = Gfx.Lit(new Color(0.18f, 0.45f, 0.2f), 0.15f);
         Gfx.Prim(PrimitiveType.Sphere, "Yaprak", t, p + new Vector3(0, 0.62f * s, 0), new Vector3(0.6f, 0.62f, 0.6f) * s, leaf, false);
         Gfx.Prim(PrimitiveType.Sphere, "Yaprak", t, p + new Vector3(0.12f, 0.95f * s, 0.05f), new Vector3(0.42f, 0.48f, 0.42f) * s, leaf, false);
@@ -290,8 +291,8 @@ public static class Town
         Gfx.Box("Yatak_Govde", t, new Vector3(-5.35f, 0.2f, -3.85f), new Vector3(2.05f, 0.3f, 1.05f), wood, true);
         Gfx.Box("Yatak_Silte", t, new Vector3(-5.33f, 0.42f, -3.85f), new Vector3(1.95f, 0.14f, 0.98f), white);
         Gfx.Box("Yatak_Basi", t, new Vector3(-6.33f, 0.6f, -3.85f), new Vector3(0.07f, 1.0f, 1.1f), wood, true);
-        Gfx.Box("Yastik", t, new Vector3(-6.02f, 0.54f, -3.85f), new Vector3(0.38f, 0.12f, 0.72f), Gfx.Lit(Color.white, 0.2f));
-        Blanket = Gfx.Box("Yorgan", t, new Vector3(-4.97f, 0.505f, -3.85f), new Vector3(1.28f, 0.04f, 1.02f), Gfx.Lit(new Color(0.2f, 0.42f, 0.72f), 0.1f)).transform;
+        Gfx.Box("Yastik", t, new Vector3(-6.05f, 0.52f, -3.85f), new Vector3(0.34f, 0.06f, 0.7f), Gfx.Lit(Color.white, 0.2f));
+        Bedding = Duvet.Make(t, new Vector3(-4.33f, 0.49f, -3.85f), 1.1f, Gfx.Lit(new Color(0.2f, 0.42f, 0.72f), 0.1f), Gfx.Lit(new Color(0.96f, 0.96f, 0.94f), 0.15f));
         // Komodin: abajur + telefon (telefon = cep menüsü)
         float ns = 0.5f;   // komodin üstü yüksekliği
         var nightstand = M("ClassicNightstand_01", new Vector3(-6.1f, 0, -3.0f), 90f, 0.5f);
@@ -353,6 +354,12 @@ public static class Town
         var wl = Hinge.Make(t, "Gardirop_Sol", new Vector3(wx0, 0, wz0 - 0.02f), Quaternion.identity, half2, wh - 0.1f, 0.03f, lightWood, 100f, false, steel, 0.05f);
         var wr = Hinge.Make(t, "Gardirop_Sag", new Vector3(wx1, 0, wz0 - 0.02f), Quaternion.Euler(0, 180f, 0), half2, wh - 0.1f, 0.03f, lightWood, -100f, false, steel, 0.05f);
         wl.pair = wr; wr.pair = wl;
+        // Kapaklar çarpışmasız; gövdenin tamamı katı, oyuncu ve kamera dolabın içine girmez.
+        var wBody = new GameObject("Gardirop_Govde");
+        wBody.transform.SetParent(t, false);
+        var wbc = wBody.AddComponent<BoxCollider>();
+        wbc.center = new Vector3(wcx, wh / 2f, (wz0 + wz1) / 2f - 0.02f);
+        wbc.size = new Vector3(wx1 - wx0, wh, wz1 - wz0 + 0.04f);
         DoorPoint(t, wl, new Vector3(wcx, 0, -1.05f), "Gardırobu aç", "Gardırobu kapat", 1.3f);
         // Kitaplık, halı, çamaşır sepeti, oda seviyesi levhası
         if (M("Shelf_01", new Vector3(-6.18f, 0, -1.55f), 90f, 0.85f) == null)
@@ -362,7 +369,7 @@ public static class Town
         }
         Gfx.Box("Hali", t, new Vector3(-4.3f, 0.025f, -2.15f), new Vector3(1.9f, 0.01f, 1.3f), Gfx.Lit(new Color(0.62f, 0.18f, 0.16f), 0.05f));
         Gfx.Box("Hali_Kenar", t, new Vector3(-4.3f, 0.027f, -2.15f), new Vector3(1.6f, 0.01f, 1.0f), Gfx.Lit(new Color(0.85f, 0.72f, 0.45f), 0.05f));
-        Gfx.Prim(PrimitiveType.Cylinder, "Sepet", t, new Vector3(-2.88f, 0.22f, -0.42f), new Vector3(0.38f, 0.22f, 0.38f), Gfx.Lit(new Color(0.72f, 0.6f, 0.4f), 0.1f), false);
+        Gfx.Prim(PrimitiveType.Cylinder, "Sepet", t, new Vector3(-2.88f, 0.22f, -0.42f), new Vector3(0.38f, 0.22f, 0.38f), Gfx.Lit(new Color(0.72f, 0.6f, 0.4f), 0.1f), true);
         Gfx.Box("Seviye_Levha", t, new Vector3(-2.61f, 1.95f, -3.2f), new Vector3(0.03f, 0.55f, 1.35f), Gfx.Lit(Panel, 0.8f));
         LevelSign = Gfx.Text("Seviye_Yazi", t, new Vector3(-2.63f, 1.95f, -3.2f), Quaternion.LookRotation(Vector3.right), Loc.T("EV SEVİYESİ 1\n<size=60>Odan</size>"), 0.085f, Gold);
         if (M("wall_clock", new Vector3(-4.3f, 2.0f, -0.12f), 180f, 0.34f, false) == null)
@@ -516,7 +523,7 @@ public static class Town
         Gfx.Box("Hali_Ic", t, new Vector3(-0.3f, 0.026f, -2.85f), new Vector3(2.6f, 0.01f, 1.8f), Gfx.Lit(new Color(0.8f, 0.68f, 0.5f), 0.05f));
         Gfx.Box("Hali_Gobek", t, new Vector3(-0.3f, 0.028f, -2.85f), new Vector3(1.2f, 0.01f, 0.8f), Gfx.Lit(new Color(0.2f, 0.3f, 0.5f), 0.05f));
         // Lambader, konsol, büyük saksı
-        Gfx.Prim(PrimitiveType.Cylinder, "Lambader_Ayak", t, new Vector3(-2.1f, 0.8f, -4.15f), new Vector3(0.04f, 0.8f, 0.04f), black, false);
+        Gfx.Prim(PrimitiveType.Cylinder, "Lambader_Ayak", t, new Vector3(-2.1f, 0.8f, -4.15f), new Vector3(0.04f, 0.8f, 0.04f), black, true);
         Gfx.Prim(PrimitiveType.Cylinder, "Lambader", t, new Vector3(-2.1f, 1.65f, -4.15f), new Vector3(0.36f, 0.14f, 0.36f), lampGlow, false);
         Gfx.Box("Konsol", t, new Vector3(4.0f, 0.4f, -4.18f), new Vector3(1.6f, 0.8f, 0.42f), wood, true);
         Books(t, new Vector3(3.4f, 0.8f, -4.18f), 5, 1, 0);
@@ -524,7 +531,7 @@ public static class Town
         Plant(t, new Vector3(6.0f, 0, -4.0f), 1.1f);
         // Giriş: ayakkabılık, askılık, paspas
         Gfx.Box("Ayakkabilik", t, new Vector3(6.18f, 0.45f, -1.3f), new Vector3(0.38f, 0.9f, 0.9f), lightWood, true);
-        Gfx.Prim(PrimitiveType.Cylinder, "Askilik", t, new Vector3(6.1f, 0.9f, 1.0f), new Vector3(0.05f, 0.9f, 0.05f), wood, false);
+        Gfx.Prim(PrimitiveType.Cylinder, "Askilik", t, new Vector3(6.1f, 0.9f, 1.0f), new Vector3(0.05f, 0.9f, 0.05f), wood, true);
         Gfx.Box("Palto", t, new Vector3(6.1f, 1.35f, 1.12f), new Vector3(0.12f, 0.7f, 0.3f), Gfx.Lit(new Color(0.25f, 0.2f, 0.18f), 0.1f));
         Gfx.Box("Paspas", t, new Vector3(5.95f, 0.024f, 0f), new Vector3(0.6f, 0.01f, 0.95f), Gfx.Lit(new Color(0.35f, 0.25f, 0.15f), 0.05f));
 

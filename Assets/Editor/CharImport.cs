@@ -44,14 +44,15 @@ public class CharImport : AssetPostprocessor
         foreach (var c in clips)
         {
             c.name = name;
-            c.loopTime = true;
-            c.loopPose = true;
+            bool once = name == "Waking" || name == "StandUp";   // uyanış klipleri tek sefer, gövde yerinde
+            c.loopTime = !once;
+            c.loopPose = !once;
             c.lockRootRotation = true;
             c.keepOriginalOrientation = true;
             c.lockRootHeightY = true;
             c.keepOriginalPositionY = true;
             c.heightFromFeet = false;
-            c.lockRootPositionXZ = true;
+            c.lockRootPositionXZ = !once;
             c.keepOriginalPositionXZ = true;
         }
         mi.clipAnimations = clips.Take(1).ToArray();
@@ -157,6 +158,25 @@ public class CharImport : AssetPostprocessor
             tr.hasExitTime = false;
             tr.canTransitionToSelf = false;
         }
+        // Evde uyanış: 6 Yat = Laying Sleeping (döngülü), 4 Uyan = Waking, 5 Kalk = oturuştan kalkma (tek sefer)
+        var wake = Clip("Waking");
+        var stand = Clip("StandUp");
+        void Once(string n, AnimationClip c, int durum, float speed, int row)
+        {
+            if (c == null) return;
+            var st = sm.AddState(n, new Vector3(300, 60 * row, 0));
+            st.motion = c;
+            st.speed = speed;
+            var tr = sm.AddAnyStateTransition(st);
+            tr.AddCondition(AnimatorConditionMode.Equals, durum, "Durum");
+            tr.duration = durum == 6 ? 0f : durum == 4 ? 0.6f : 0.2f;   // uyurken doğrulmaya yumuşak geçiş
+            tr.hasExitTime = false;
+            tr.canTransitionToSelf = false;
+        }
+        Once("Uyan", wake, 4, 1f, 4);
+        Once("Kalk", stand, 5, 1.25f, 5);
+        var sleep = Clip("Sleeping");
+        Once("Yat", sleep ?? wake, 6, sleep != null ? 1f : 0f, 6);   // yatakta uyur (Laying Sleeping, döngülü)
         // IK geçişi: karakter kapı/gardrop koluna elini uzatır (HandReach, OnAnimatorIK).
         var layers = ac.layers;
         layers[0].iKPass = true;

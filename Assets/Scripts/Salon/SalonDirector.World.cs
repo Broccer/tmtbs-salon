@@ -32,8 +32,6 @@ public partial class SalonDirector
     float wakeStart = -1f;        // ≥ 0: yatakta yatış / kalkış sürüyor
     float phoneAt;                // komodindeki telefona el uzatıldı: bu anda cep menüsü açılır
     const float LieTime = 3.4f, SitUpTime = 0.7f, SitTime = 1.4f, StandTime = 0.6f;
-    static readonly Vector3 BlanketOn = new Vector3(-5.0f, 0.78f, -3.85f);   // yorgan oyuncunun üstünde (ev yereli)
-    static readonly Vector3 BlanketOff = new Vector3(-4.97f, 0.505f, -3.85f);
     static readonly Vector3 WakeCamOffset = new Vector3(1.6f, 1.3f, 1.9f);
 
     void WakeUp()
@@ -53,7 +51,7 @@ public partial class SalonDirector
         SetLying(1f);
         var ca = player.GetComponent<CharAnim>();
         if (ca != null) ca.forceState = 0;
-        if (Town.Blanket) Town.Blanket.localPosition = BlanketOn;
+        if (Town.Bedding) Town.Bedding.Set(1f, true);
         InputReader.Blocked = true;
     }
 
@@ -76,21 +74,22 @@ public partial class SalonDirector
         if (wakeStart < 0f) return;
         float t = Time.time - wakeStart;
         SetMarker(false);
+        var anim = player.GetComponent<CharAnim>();
+        if (HasWakeClips(anim)) { if (WakeTickMocap(anim, t)) FinishWake(); return; }
         if (t < LieTime) { SetLying(1f); return; }   // model sonradan kurulursa da yatık kalsın
         // Kalkış: yorganı atıp doğrulur → (göz kırpma) yatağın kenarında oturur → kalkıp odaya döner.
         float r = t - LieTime;
-        var anim = player.GetComponent<CharAnim>();
         Vector3 sitPos = Town.BedLiePos + new Vector3(-0.5f, -0.6f, 0.55f);    // yatağın kuzey kenarı, ayaklar yerde
         Vector3 standPos = Town.BedLiePos + new Vector3(-0.5f, -0.6f, 1.05f);
         Quaternion north = Quaternion.LookRotation(Vector3.forward);
         if (r < SitUpTime)
         {
             float a = Mathf.SmoothStep(0f, 1f, r / SitUpTime);
-            if (Town.Blanket) Town.Blanket.localPosition = Vector3.Lerp(BlanketOn, BlanketOff, a);
+            if (Town.Bedding) Town.Bedding.Set(1f - a, true);
             SetLying(Mathf.Lerp(1f, 0.75f, a));
             return;
         }
-        if (Town.Blanket) Town.Blanket.localPosition = BlanketOff;
+        if (Town.Bedding) Town.Bedding.Set(0f, false);
         if (r < SitUpTime + SitTime)
         {
             if (anim != null && anim.forceState != 2)
@@ -100,12 +99,98 @@ public partial class SalonDirector
                 SetLying(0f);
                 player.Teleport(sitPos, north);
             }
+            PlantFeet(anim, sitPos.y);
             return;
         }
         float e = Mathf.SmoothStep(0f, 1f, (r - SitUpTime - SitTime) / StandTime);
         if (anim != null) anim.forceState = 0;
         player.Teleport(Vector3.Lerp(sitPos, standPos, e), Quaternion.Slerp(north, Quaternion.LookRotation(new Vector3(0.5f, 0, 1f)), e));
         if (e < 1f) return;
+        FinishWake();
+    }
+
+    static readonly int YatHash = Animator.StringToHash("Yat");
+    const float WakeAnimTime = 1.85f, EdgeSitTime = 0.7f, StandUpTime = 3.6f;
+
+    /// <summary>Mixamo uyanış klipleri (Waking + StandUp) animatörde var mı?</summary>
+    static bool HasWakeClips(CharAnim a) => a != null && a.anim != null && a.anim.HasState(0, YatHash);
+
+    /// <summary>
+    /// Gerçek hareket kayıtlı uyanış: yatakta uyur (Waking'in ilk karesi) → uyanıp dirseklerine doğrulur (Waking) →
+    /// (göz kırpma) yatağın kenarında oturur → ayağa kalkar (StandUp). Bitince true.
+    /// </summary>
+    bool WakeTickMocap(CharAnim anim, float t)
+    {
+        SetLying(0f);
+        Vector3 hipAt = Town.BedLiePos + new Vector3(-0.84f, -0.04f, 0f);        // kalça yatağın ortasında, şiltenin ~10 cm üstünde
+        Vector3 sitPos = Town.BedLiePos + new Vector3(-0.5f, -0.6f, 0.52f);     // yatağın kuzey kenarı, ayaklar yerde
+        Quaternion north = Quaternion.LookRotation(Vector3.forward);
+        if (t < LieTime)
+        {
+            anim.forceState = 6;
+            PinHips(anim, hipAt);
+            return false;
+        }
+        float r = t - LieTime;
+        if (r < WakeAnimTime)
+        {
+            anim.forceState = 4;
+            PinHips(anim, hipAt);
+            float a = Mathf.SmoothStep(0f, 1f, r / 0.7f);
+            if (Town.Bedding) Town.Bedding.Set(1f - a, true);
+            return false;
+        }
+        if (Town.Bedding) Town.Bedding.Set(0f, false);
+        r -= WakeAnimTime;
+        if (r < EdgeSitTime)
+        {
+            if (anim.forceState != 2)
+            {
+                fadeUntil = Time.time + 0.8f;   // kısa göz kırpma: yatıştan oturuşa
+                anim.forceState = 2;
+                player.Teleport(sitPos, north);
+            }
+            PlantFeet(anim, sitPos.y);
+            return false;
+        }
+        r -= EdgeSitTime;
+        anim.forceState = 5;
+        PlantFeet(anim, sitPos.y);
+        return r >= StandUpTime;
+    }
+
+
+    /// <summary>
+    /// Yatma/doğrulma kliplerinde kalça yüksekliği klibe göre değişir (Laying Sleeping havada kalıyordu).
+    /// Kök konumunu, kalça kemiği tam <paramref name="hipAt"/> noktasına gelecek şekilde her kare ayarla.
+    /// </summary>
+    void PinHips(CharAnim anim, Vector3 hipAt)
+    {
+        var hips = anim.anim.isHuman ? anim.anim.GetBoneTransform(HumanBodyBones.Hips) : null;
+        Vector3 root = player.transform.position;
+        if (hips != null && player.transform.rotation == Town.BedLieRot) root = hipAt - (hips.position - root);
+        else root = hipAt + new Vector3(0, -0.1f, 0);   // ilk kare: poz henüz yatık değil
+        player.Teleport(root, Town.BedLieRot);
+    }
+
+    /// <summary>
+    /// Oturma/kalkma kliplerinde kök yüksekliği yatağa göre tutmuyor, ayaklar yere batıyordu.
+    /// Alttaki ayak bileği yerden ~9 cm yukarıda kalacak şekilde gövdeyi yumuşakça yukarı/aşağı kaydır.
+    /// </summary>
+    void PlantFeet(CharAnim anim, float floorY)
+    {
+        if (!anim.anim.isHuman) return;
+        var l = anim.anim.GetBoneTransform(HumanBodyBones.LeftFoot);
+        var r = anim.anim.GetBoneTransform(HumanBodyBones.RightFoot);
+        if (l == null || r == null) return;
+        float err = floorY + 0.09f - Mathf.Min(l.position.y, r.position.y);
+        if (Mathf.Abs(err) < 0.005f) return;
+        var p = player.transform.position;
+        p.y += Mathf.Clamp(err, -0.6f, 0.6f) * Mathf.Min(1f, Time.deltaTime * 14f);
+        player.Teleport(p, player.transform.rotation);
+    }
+    void FinishWake()
+    {
         wakeStart = -1f;
         SetLying(0f);
         SetMarker(true);
