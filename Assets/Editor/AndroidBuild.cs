@@ -76,6 +76,9 @@ public static class AndroidBuild
         PlayerSettings.iOS.appleEnableAutomaticSigning = false;
         PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneOnly; // iPad ekran görüntüsü gerekmesin
         PlayerSettings.iOS.appleDeveloperTeamID = "PWNYB7XZ3P";
+        // App Store ikonu saydam olamaz (ITMS-90717): iOS'ta beyaz zeminli kopya.
+        var iosIcon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Icon/app_icon_ios.png");
+        if (iosIcon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { iosIcon }, IconKind.Any);
         string code = WebGLBuild.ArgValue("-buildNumber");
         PlayerSettings.iOS.buildNumber = string.IsNullOrEmpty(code) ? "1" : code;
         string outPath = WebGLBuild.ArgValue("-customBuildPath") ?? "build/iOS/iOS";
