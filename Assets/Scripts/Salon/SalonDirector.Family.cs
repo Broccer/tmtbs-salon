@@ -111,37 +111,57 @@ public partial class SalonDirector
     // ---------------------------------------------------------------- konuşma paneli (baba / anne / arkadaş)
     void DrawDialog()
     {
-        var m = Market.I;
-        float w = Mathf.Min(580, W - 16), h = Mathf.Min(dialogWho == WhoFather ? 300 : 400, H - 16);
-        var r = new Rect((W - w) / 2, H - h - (HtmlInput.Touch ? 8 : 40), w, h);
+        // Metin kaydırılabilir alanda; düğmeler her zaman pencerenin altında sabit (büyük yazı tipli telefonlarda
+        // uzun metin düğmeleri pencerenin dışına itiyordu, konuşma kapatılamıyordu). Sağ üstte × her zaman var.
+        float w = Mathf.Min(580, W - 16);
+        float h = Mathf.Min(dialogWho == WhoFather ? 330 : 420, H - 16);
+        var r = new Rect((W - w) / 2, Mathf.Max(8, H - h - (HtmlInput.Touch ? 8 : 40)), w, h);
+        DrawShadow(r);
         PanelBox(r);
-        GUILayout.BeginArea(new Rect(r.x + 18, r.y + 12, w - 36, h - 22));
-        GUILayout.Label(dialogWho == WhoFather ? T("<b>Baban</b>") : dialogWho == WhoMother ? T("<b>Annen</b>") : T("<b>Arkadaşın</b>"), h2);
+        const float barH = 52;
+        if (GUI.Button(new Rect(r.xMax - 50, r.y + 8, 42, 36), "×", btn)) { ClosePanel(); return; }
+
+        var body = new Rect(r.x + 16, r.y + 10, w - 32, h - barH - 18);
+        var e = Event.current;
+        if (e.type == EventType.MouseDrag && body.Contains(e.mousePosition) && HtmlInput.Touch)
+        {
+            dialogScroll.y = Mathf.Max(0, dialogScroll.y - e.delta.y);
+            e.Use();
+        }
+        GUILayout.BeginArea(body);
+        dialogScroll = GUILayout.BeginScrollView(dialogScroll, false, false, GUIStyle.none, GUI.skin.verticalScrollbar);
+        GUILayout.Label(dialogWho == WhoFather ? T("<b>Baban</b>") : dialogWho == WhoMother ? T("<b>Annen</b>") : T("<b>Arkadaşın</b>"), h2, GUILayout.MaxWidth(w - 100));
         bool give = false;
         if (dialogWho == WhoFather) give = DialogFather();
         else if (dialogWho == WhoMother) DialogMother();
         else DialogFriend();
-        GUILayout.FlexibleSpace();
         if (!string.IsNullOrEmpty(dialogMsg)) GUILayout.Label($"<color={(dialogOk ? "#9FE0B0" : "#FF7A7A")}>{dialogMsg}</color>", small);
-        GUILayout.BeginHorizontal();
+        GUILayout.EndScrollView();
+        GUILayout.EndArea();
+
+        // alt düğme şeridi
+        var bar = new Rect(r.x + 14, r.yMax - barH - 6, w - 28, barH);
+        float closeW = Mathf.Min(120, bar.width * 0.3f);
+        var closeR = new Rect(bar.xMax - closeW, bar.y + 4, closeW, barH - 8);
+        var mainR = new Rect(bar.x, bar.y + 4, bar.width - closeW - 8, barH - 8);
         if (give)
         {
             GUI.enabled = !worldBusy;
             GUI.backgroundColor = new Color(0.35f, 0.85f, 0.5f);
-            if (GUILayout.Button(T("Sağ ol baba! (10.000 MLS)"), btn, GUILayout.Height(44))) TakeAllowance();
+            if (GUI.Button(mainR, T("Sağ ol baba! (10.000 MLS)"), btn)) TakeAllowance();
             GUI.backgroundColor = BtnBase;
             GUI.enabled = true;
         }
-        if (dialogWho == WhoFriend)
+        else if (dialogWho == WhoFriend && !RoadComplete())
         {
             GUI.backgroundColor = new Color(0.35f, 0.85f, 0.5f);
-            if (GUILayout.Button(T("Görevlere bak"), btn, GUILayout.Height(44))) OpenRoadTab();
+            if (GUI.Button(mainR, T("Görevlere bak"), btn)) { OpenRoadTab(); return; }
             GUI.backgroundColor = BtnBase;
         }
-        if (GUILayout.Button(give ? T("Sonra") : T("Tamam"), GUILayout.Height(44), GUILayout.Width(110))) ClosePanel();
-        GUILayout.EndHorizontal();
-        GUILayout.EndArea();
+        if (GUI.Button(closeR, give ? T("Sonra") : T("Tamam"), btn)) ClosePanel();
     }
+
+    Vector2 dialogScroll;
 
     bool DialogFather()
     {
@@ -232,6 +252,16 @@ public partial class SalonDirector
         else GUILayout.Label(T("Hadi, ilkinden başla; ben de akşam uğrarım!"), small);
     }
 
+    /// <summary>Ödül yolu bitti mi (sunucu, haritayı bitirip ödülleri alan oyuncuya yolHaritasi=null döner).</summary>
+    bool RoadComplete()
+    {
+        var m = Market.I;
+        if (!m.Live || m.dash == null || !m.dash.ContainsKey("user")) return false;
+        if (!m.dash.TryGetValue("yolHaritasi", out var y) || !(y is Dictionary<string, object> yd)) return true;
+        double top = J.D(yd, "toplam_gorev");
+        return top > 0 && J.D(yd, "tamam_sayisi") >= top;
+    }
+
     void OpenRoadTab()
     {
         ClosePanel();
@@ -295,6 +325,7 @@ public partial class SalonDirector
                 if (!fatherAutoShown || panel != Panel.None || Town.Friend == null || Town.FrontDoor == null) return;
                 if ((player.transform.position - Town.HouseW(4.7f, 3.0f)).Flat().magnitude > 3.2f) return;
                 if (DoneToday(VisitKey)) { visit = Visit.Done; return; }
+                if (RoadComplete()) { visit = Visit.Done; return; }   // ödül yolu bitti: arkadaş görev anlatmaya gelmez
                 MarkToday(VisitKey);
                 visit = Visit.Ringing;
                 visitT = Time.time + 2.5f;

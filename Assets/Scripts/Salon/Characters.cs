@@ -181,6 +181,7 @@ public class LazyChar : MonoBehaviour
     public int model;
     public Look look;
     public int idleState;
+    public Outfit outfit;   // aile: baba / anne / arkadaş aksesuarları (birbirine ve oyuncuya benzemesinler)
     public float near = 22f, far = 30f;
 
     static int budget; // bir karede en fazla birkaç model kur (takılmayı önler)
@@ -216,6 +217,7 @@ public class LazyChar : MonoBehaviour
             budget++;
             var ca = Characters.Spawn(transform, model, false, look);
             if (ca != null) ca.idleState = idleState;
+            if (ca != null && outfit != Outfit.None) Outfits.Dress(transform, outfit);
             real = true;
         }
         else if (real && d > far)

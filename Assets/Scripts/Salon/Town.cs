@@ -568,6 +568,7 @@ public static class Town
         // ---- baba: yemek masasında kahvaltı eder (konuşması günde bir kez kendiliğinden açılır)
         var father = City.Person(t, Vector3.zero, Quaternion.identity, false, 2, "", 1);
         father.name = "Baba";
+        father.GetComponent<LazyChar>().outfit = Outfit.Father;
         father.transform.localPosition = new Vector3(5.05f, 0, 3.52f);
         father.transform.localRotation = Quaternion.LookRotation(Vector3.back);
         Interactable.Make(father, Interactable.Kind.Parent, new Vector3(-0.85f, 0, 0.25f), Loc.T("Babanla konuş"), Loc.T("KONUŞ"), 2.2f).arg = 0;
@@ -589,14 +590,17 @@ public static class Town
         // ---- anne: mutfakta, adanın arkasında (kapı çalınca açmaya gider)
         var mother = City.Person(t, Vector3.zero, Quaternion.identity, true, 0, "", 0);
         mother.name = "Anne";
+        mother.GetComponent<LazyChar>().outfit = Outfit.Mother;
         mother.transform.localPosition = new Vector3(0.2f, 0, 3.2f);
         mother.transform.localRotation = Quaternion.LookRotation(Vector3.back);
         Interactable.Make(mother, Interactable.Kind.Parent, new Vector3(0, 0, 1.9f), Loc.T("Annenle konuş"), Loc.T("KONUŞ"), 2.2f).arg = 1;
         Mother = mother.transform;
 
         // ---- arkadaş: kahvaltıda kapıyı çalar (başta kapının dışında, gizli)
-        var friend = City.Person(t, Vector3.zero, Quaternion.identity, false, 0, "", 1);
+        // oyuncu çoğunlukla takım elbiseli modeli (1) seçer: arkadaş öbür erkek modelle gelir (oyuncunun aynısı olmasın)
+        var friend = City.Person(t, Vector3.zero, Quaternion.identity, false, 0, "", Characters.SavedModel == 2 ? 1 : 2);
         friend.name = "Arkadas";
+        friend.GetComponent<LazyChar>().outfit = Outfit.Friend;
         friend.transform.localPosition = new Vector3(HX + 1.2f, 0, 0f);
         friend.transform.localRotation = Quaternion.LookRotation(Vector3.left);
         Interactable.Make(friend, Interactable.Kind.Parent, new Vector3(0, 0, 1.2f), Loc.T("Arkadaşınla konuş"), Loc.T("KONUŞ"), 2.2f).arg = 2;

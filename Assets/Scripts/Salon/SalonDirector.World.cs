@@ -928,6 +928,7 @@ public partial class SalonDirector
         OpenPanelCommon(Panel.Dialog);
         dialogWho = who;
         dialogMsg = null;
+        dialogScroll = Vector2.zero;
     }
 
 

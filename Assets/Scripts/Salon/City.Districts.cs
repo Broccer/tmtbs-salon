@@ -250,7 +250,7 @@ public static partial class City
             Gfx.Box("Cati_Ust", h, new Vector3(0, 4.15f, 0), new Vector3(5.2f, 0.5f, 4.4f), roof.GetComponent<Renderer>().sharedMaterial);
             // Kapı güneye (sokağa) bakar
             Gfx.Box("Kapi", h, new Vector3(0, 1.1f, -3.02f), new Vector3(1.2f, 2.2f, 0.05f), Gfx.Lit(new Color(0.35f, 0.22f, 0.12f), 0.3f));
-            Gfx.Box("Basamak", h, new Vector3(0, 0.08f, -3.5f), new Vector3(1.8f, 0.16f, 0.9f), Gfx.Lit(new Color(0.6f, 0.6f, 0.6f), 0.2f));
+            Gfx.Box("Basamak", h, new Vector3(0, 0.08f, -3.5f), new Vector3(1.8f, 0.16f, 0.9f), Gfx.Lit(new Color(0.6f, 0.6f, 0.6f), 0.2f), true);
             foreach (int s in new[] { -1, 1 })
                 Gfx.Box("Pencere", h, new Vector3(s * 2.2f, 1.8f, -3.02f), new Vector3(1.2f, 1.0f, 0.04f), Gfx.Glow(new Color(1f, 0.92f, 0.7f) * 0.35f));
             Gfx.Box("Levha", h, new Vector3(0, 2.75f, -3.06f), new Vector3(3.4f, 0.55f, 0.04f), Gfx.Lit(Panel, 0.85f));

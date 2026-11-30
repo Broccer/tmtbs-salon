@@ -49,6 +49,32 @@ public class Walker : MonoBehaviour
         Vector3 v = rb.GetVelocity();
         Vector3 h = Vector3.MoveTowards(v.Flat(), want, 24f * dt);
         rb.SetVelocity(new Vector3(h.x, v.y, h.z));
+        if (amount > 0.05f) StepUp(dir / amount);
+    }
+
+    const float MaxStep = 0.25f;   // kaldırım, bordür, basamak: bu yüksekliğe kadar takılmadan çıkılır
+
+    /// <summary>
+    /// Önündeki alçak basamağı (kaldırım, bordür, kapı eşiği) algılayıp gövdeyi üstüne kaldırır; kapsül kenara
+    /// takılıp ayaklar kaldırımın içine gömülmez.
+    /// </summary>
+    void StepUp(Vector3 fwd)
+    {
+        Vector3 p = rb.position;
+        foreach (float ahead in new[] { 0.42f, 0.2f })
+        {
+            Vector3 o = p + fwd * ahead + Vector3.up * (MaxStep + 0.25f);
+            if (!Physics.Raycast(o, Vector3.down, out var hit, MaxStep + 0.25f + 0.05f, ~(1 << 2), QueryTriggerInteraction.Ignore)) continue;
+            if (hit.normal.y < 0.7f || hit.rigidbody == rb) continue;
+            float rise = hit.point.y - p.y;
+            if (rise > 0.015f && rise <= MaxStep)
+            {
+                rb.position = new Vector3(p.x, hit.point.y + 0.005f, p.z);
+                var v = rb.GetVelocity();
+                if (v.y < 0f) rb.SetVelocity(new Vector3(v.x, 0f, v.z));
+                return;
+            }
+        }
     }
 
     void Update()

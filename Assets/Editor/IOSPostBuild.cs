@@ -21,6 +21,7 @@ public static class IOSPostBuild
         string fw = proj.GetUnityFrameworkTargetGuid();
         proj.AddFrameworkToProject(fw, "AuthenticationServices.framework", false);
         proj.AddFrameworkToProject(main, "AuthenticationServices.framework", false);
+        proj.AddFrameworkToProject(fw, "WebKit.framework", false);   // AppView.mm (uygulama penceresi)
         proj.WriteToFile(projPath);
 
         // İhracat uyumluluğu: yalnız HTTPS (muaf şifreleme) — her yüklemede soru sorulmasın

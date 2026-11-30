@@ -185,11 +185,13 @@ public partial class SalonDirector : MonoBehaviour
         if (view != View.Game)
         {
             if (Driving) EndDrive();
+            if (AppView.IsOpen) AppTick();
             // Hesap sekmesi değişince arka plan da değişir (salon ↔ oda)
             if (previewHome != (loginAcc == Market.Account.Mutesebbis && Town.WakeFocus != null)) PreviewPose();
             return;
         }
         WorldUpdate();
+        if (AppTick()) return;
         if (Driving) { if (panel == Panel.None) DriveTick(); else if (InputReader.BackPressed() && !HtmlInput.Open_) ClosePanel(); return; }
         chase.seated = player.SittingOn != null;
         chase.focus = player.SittingOn != null ? player.SittingOn.focus : null;
@@ -212,7 +214,7 @@ public partial class SalonDirector : MonoBehaviour
             if (InputReader.BackPressed() && !HtmlInput.Open_) ClosePanel();
             return;
         }
-        if (InputReader.MenuPressed()) { OpenPhone(false); return; }
+        if (InputReader.MenuPressed()) { OpenMenu(); return; }
         if (InputReader.InteractPressed() && near != null) Use(near);
 
         if (InputReader.ClickPressed(out Vector2 sp) && GUIUtility.hotControl == 0 && Camera.main != null)
@@ -1012,7 +1014,7 @@ public partial class SalonDirector : MonoBehaviour
         }
 
         float mw = narrow ? 96 : 150;
-        if (GUI.Button(new Rect(W - mw - 8, 8, mw, 44), narrow ? T("Menü") : T("Menü") + "  (M)", btn)) OpenPhone(false);
+        if (GUI.Button(new Rect(W - mw - 8, 8, mw, 44), narrow ? T("Menü") : T("Menü") + "  (M)", btn)) OpenMenu();
         if (!narrow) GUI.Label(new Rect(W - 330, 56, 322, 22), m.status, new GUIStyle(small) { alignment = TextAnchor.UpperRight });
     }
 
@@ -1029,6 +1031,7 @@ public partial class SalonDirector : MonoBehaviour
             DrawHud(m, narrow);
         }
 
+        if (AppView.IsOpen) { DrawAppBar(); return; }
         if (Driving && panel == Panel.None) DrawDrive();
         if (panel == Panel.None && wakeStart < 0f)
         {

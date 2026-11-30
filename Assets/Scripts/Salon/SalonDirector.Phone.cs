@@ -91,6 +91,7 @@ public partial class SalonDirector
             GUILayout.EndHorizontal();
         }
         GUILayout.Space(6);
+        AppButton();
         Msg(phoneMsg, phoneOk);
 
         DrawTabName(CurrentTab);

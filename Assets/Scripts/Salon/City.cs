@@ -69,8 +69,8 @@ public static partial class City
         foreach (int s in new[] { -1, 1 })
         {
             float z = AvenueZ + s * (RoadHalf + WalkW / 2f);
-            Gfx.Box("Kaldirim", t, new Vector3(0, 0.07f, z), new Vector3(L, 0.14f, WalkW), walk);
-            Gfx.Box("Bordur", t, new Vector3(0, 0.08f, AvenueZ + s * (RoadHalf + 0.1f)), new Vector3(L, 0.16f, 0.22f), curb);
+            Gfx.Box("Kaldirim", t, new Vector3(0, 0.07f, z), new Vector3(L, 0.14f, WalkW), walk, true);   // çarpışmalı: karakter üstüne basar
+            Gfx.Box("Bordur", t, new Vector3(0, 0.08f, AvenueZ + s * (RoadHalf + 0.1f)), new Vector3(L, 0.16f, 0.22f), curb, true);
         }
         // Meydandan caddeye taş yol
         float z0 = SeljukBuilding.CrossZ - 3f, z1 = AvenueZ + RoadHalf + WalkW;
@@ -167,7 +167,7 @@ public static partial class City
         t.rotation = facesSouth ? Quaternion.identity : Quaternion.Euler(0, 180f, 0); // yerel -z caddeye bakar: kapı ve tabela orada
         var wall = Gfx.Lit(wallColor, 0.15f);
         float th = 0.35f, doorW = 3.2f, doorH = 3.4f;
-        Gfx.Box("Zemin", t, new Vector3(0, 0.02f, 0), new Vector3(w, 0.04f, d), Gfx.Lit(floorColor, 0.5f));
+        Gfx.Box("Zemin", t, new Vector3(0, 0.02f, 0), new Vector3(w, 0.04f, d), Gfx.Lit(floorColor, 0.5f), true);
         Gfx.Box("Tavan", t, new Vector3(0, h + th / 2f, 0), new Vector3(w + th * 2f, th, d + th * 2f), Gfx.Lit(wallColor * 0.85f, 0.1f), true);
         Gfx.Box("Arka", t, new Vector3(0, h / 2f, d / 2f + th / 2f), new Vector3(w + th * 2f, h, th), wall, true);
         foreach (int s in new[] { -1, 1 })

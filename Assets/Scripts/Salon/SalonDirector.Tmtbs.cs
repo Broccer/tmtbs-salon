@@ -412,7 +412,7 @@ public partial class SalonDirector
 
     void DrawGate()
     {
-        float w = Mathf.Min(460, W - 16), h = 450;
+        float w = Mathf.Min(460, W - 16), h = Mathf.Min(450, H - 16);
         var r = new Rect((W - w) / 2, Mathf.Max(8, (H - h) / 2), w, h);
         BeginPanel(r);
         GUILayout.Label(T("Şehir Müteşebbis'in dünyası"), h2);
