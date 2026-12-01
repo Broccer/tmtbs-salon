@@ -288,7 +288,7 @@ public partial class SalonDirector
         DistrictTick();
         WakeTick();
         FamilyUpdate();
-        if (phoneAt > 0f && Time.time >= phoneAt) { phoneAt = 0f; if (panel == Panel.None) OpenPhone(false); }
+        if (phoneAt > 0f && Time.time >= phoneAt) { phoneAt = 0f; if (panel == Panel.None) OpenMenu(); }
         if (wakeStart >= 0f || panel != Panel.None || fatherAutoShown || Town.Father == null || !allowanceKnown) return;
         if (m.Live && (m.dash == null || m.dash.Count == 0)) return;   // iş durumu gelmeden konuşmasın
         if (GreetedToday()) { fatherAutoShown = true; return; }

@@ -24,7 +24,21 @@ public static class AppView
         Application.platform == RuntimePlatform.WebGLPlayer;
 
     static string Url(string token, string ekran) =>
-        BaseUrl + "?t=" + Uri.EscapeDataString(token ?? "") + "&ekran=" + Uri.EscapeDataString(string.IsNullOrEmpty(ekran) ? "/dashboard" : ekran);
+        BaseUrl + "?" + (string.IsNullOrEmpty(token) ? "" : "t=" + Uri.EscapeDataString(token) + "&") +
+        "ekran=" + Uri.EscapeDataString(string.IsNullOrEmpty(ekran) ? "/dashboard" : ekran);
+
+    static volatile string failedUrl;   // Android UI iş parçacığında pencere kurulamadı: oyun bu adresi tarayıcıda açar
+
+    /// <summary>Pencere kurulamadıysa açılacak adres (bir kez döner).</summary>
+    public static string TakeFailure()
+    {
+        var u = failedUrl;
+        if (u == null) return null;
+        failedUrl = null;
+        IsOpen = false;
+        loadedToken = null;
+        return u;
+    }
 
     /// <summary>Uygulamayı <paramref name="ekran"/> (ör. "/marka", "/hayat/seyahat") ile açar.</summary>
     public static void Open(string token, string ekran)
@@ -33,7 +47,8 @@ public static class AppView
         bool reuse = loadedToken == token;
         IsOpen = true;
 #if UNITY_ANDROID && !UNITY_EDITOR
-        AndroidOpen(reuse ? null : Url(token, ekran), reuse ? ekran : null);
+        try { AndroidOpen(reuse ? null : Url(token, ekran), reuse ? ekran : null, Url(token, ekran)); }
+        catch (Exception e) { Debug.LogWarning("AppView: " + e); failedUrl = Url(token, ekran); }
 #elif UNITY_IOS && !UNITY_EDITOR
         if (reuse) _AppViewRoute(ekran); else _AppViewOpen(Url(token, ekran), TopFrac);
         _AppViewShow(1);
@@ -100,11 +115,13 @@ public static class AppView
     }
 
     /// <summary>url doluysa (yeniden) yükler; route doluysa yüklü uygulamada yalnız ekranı değiştirir.</summary>
-    static void AndroidOpen(string url, string route)
+    static void AndroidOpen(string url, string route, string fallback)
     {
         int top = Mathf.RoundToInt(Screen.height * TopFrac);
         Ui(() =>
         {
+          try
+          {
             var act = Activity;
             if (web == null)
             {
@@ -125,7 +142,14 @@ public static class AppView
             web.Call("requestFocus");
             if (!string.IsNullOrEmpty(url)) web.Call("loadUrl", url);
             else if (!string.IsNullOrEmpty(route))
-                web.Call("evaluateJavascript", "window.location.hash='#" + route.Replace("'", "") + "';", null);
+                web.Call("loadUrl", "javascript:window.location.hash='#" + route.Replace("'", "") + "';void(0);");
+          }
+          catch (Exception e)
+          {
+            Debug.LogWarning("AppView Android: " + e);
+            try { if (web != null) web.Call("setVisibility", 8); } catch { }
+            failedUrl = fallback;
+          }
         });
     }
 

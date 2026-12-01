@@ -278,7 +278,7 @@ public partial class SalonDirector : MonoBehaviour
         switch (it.kind)
         {
             case Interactable.Kind.Counter: if (it.counter != null && it.counter.stock != null) OpenTrade(it.counter.stock); break;
-            case Interactable.Kind.Computer: OpenPhone(true); break;
+            case Interactable.Kind.Computer: OpenMenu(true); break;
             case Interactable.Kind.Seat when it.seat != null && it.seat.focus != null:
                 player.Sit(it.seat);
                 deskOpenAt = Time.time + (it.seat.bank ? 2.2f : 0.9f);
@@ -1009,8 +1009,7 @@ public partial class SalonDirector : MonoBehaviour
         if (panel == Panel.None && Event.current.type == EventType.MouseUp && card.Contains(Event.current.mousePosition))
         {
             Event.current.Use();
-            OpenPhone(false);
-            if (m.Tm) SwitchTab("Git");
+            if (m.Tm) { OpenPhone(false); SwitchTab("Git"); } else OpenMenu();
         }
 
         float mw = narrow ? 96 : 150;

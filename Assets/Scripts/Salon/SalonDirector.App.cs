@@ -1,34 +1,40 @@
 using UnityEngine;
 
 /// <summary>
-/// Müteşebbis uygulaması oyunun içinde: Menü (M) uygulamayı açar (giriş yapılmış Müteşebbis hesabında, telefon /
-/// tarayıcıda). Bina panellerinde "Uygulamada aç" düğmesi uygulamayı ilgili ekranda açar. Üstte "Oyuna dön" şeridi.
-/// Demo kipinde ve Trade of MTBS'de eski cep menüsü kalır.
+/// Müteşebbis uygulaması oyunun içinde: Menü (M), komodindeki telefon, bilgisayar ve sol üstteki kart uygulamayı
+/// açar (telefonda / tarayıcıda). Giriş yapılmışsa oturum anahtarı geçer; misafirde uygulama kendi giriş ekranıyla
+/// açılır. Bina panellerinde "Uygulamada aç" uygulamayı ilgili ekranda açar. Üstte "Oyuna dön" / "Hızlı menü" şeridi;
+/// "Hızlı menü" oyunun eski cep menüsünü açar. Trade of MTBS'de eski cep menüsü kalır.
 /// </summary>
 public partial class SalonDirector
 {
-    bool AppUsable => Market.I != null && Market.I.Live && !Market.I.Tm && AppView.Supported && !string.IsNullOrEmpty(Api.I.Token);
+    bool AppUsable => Market.I != null && !Market.I.Tm && AppView.Supported;
 
-    /// <summary>Menü düğmesi / M tuşu.</summary>
-    void OpenMenu()
+    /// <summary>Giriş yapılmışsa oturum anahtarı; misafirde boş (uygulama giriş ister).</summary>
+    string AppToken => Market.I != null && Market.I.Live ? Api.I.Token : "";
+
+    /// <summary>Menü düğmesi / M tuşu / telefon / bilgisayar.</summary>
+    void OpenMenu(bool computer = false)
     {
         if (AppUsable) OpenApp("/dashboard");
-        else OpenPhone(false);
+        else OpenPhone(computer);
     }
+
+    float appOpenedAt = -99f;
 
     void OpenApp(string route)
     {
         if (panel != Panel.None) ClosePanel();
-        AppView.Open(Api.I.Token, route);
-        if (AppView.IsOpen) InputReader.Blocked = true;
+        AppView.Open(AppToken, route);
+        if (AppView.IsOpen) { InputReader.Blocked = true; appOpenedAt = Time.time; }
+        else if (Application.platform == RuntimePlatform.WebGLPlayer) Hint(T("Müteşebbis uygulaması yeni sekmede açıldı."), 4f);
     }
 
     void CloseApp(bool phone = false)
     {
         AppView.Close();
         InputReader.Blocked = false;
-        Market.I.RefreshStatus();
-        LoadWorldData();   // uygulamada yapılanlar (marka, ev, fabrika) şehre yansısın
+        if (Market.I.Live) { Market.I.RefreshStatus(); LoadWorldData(); }   // uygulamada yapılanlar şehre yansısın
         if (phone) OpenPhone(false);
     }
 
@@ -62,27 +68,38 @@ public partial class SalonDirector
     void AppButton()
     {
         if (!AppUsable) return;
-        if (GUILayout.Button(T("Uygulamada aç") + "  ·  " + T("tüm işlemler"), btn, GUILayout.Height(38)))
+        GUI.backgroundColor = new Color(0.35f, 0.85f, 0.5f);
+        if (GUILayout.Button("<b>" + T("Uygulamada aç") + "</b>  ·  " + T("tüm işlemler"), btn, GUILayout.Height(40)))
             OpenApp(AppRoute(CurrentTab));
+        GUI.backgroundColor = BtnBase;
     }
 
     /// <summary>Uygulama açıkken: girdiyi oyuna bırakma, Esc/geri ile kapat.</summary>
     bool AppTick()
     {
+        // Android: pencere kurulamadıysa uygulamayı telefonun tarayıcısında aç (oyun boş şeritle kalmasın)
+        string failed = AppView.TakeFailure();
+        if (failed != null)
+        {
+            InputReader.Blocked = false;
+            Application.OpenURL(failed);
+            Hint(T("Uygulama tarayıcıda açıldı."), 4f);
+            return false;
+        }
         if (!AppView.IsOpen) return false;
-        if (view != View.Game || !Market.I.Live) { AppView.Forget(); InputReader.Blocked = false; return false; }
+        if (view != View.Game) { AppView.Forget(); InputReader.Blocked = false; return false; }
         if (InputReader.BackPressed()) CloseApp();
         return true;
     }
 
     void DrawAppBar()
     {
-        float bh = H * AppView.TopFrac;
-        GUI.Box(new Rect(0, 0, W, bh), GUIContent.none);
+        float bh = Mathf.Max(36f, H * AppView.TopFrac);
         PanelBox(new Rect(0, 0, W, bh));
-        float bw = Mathf.Min(200, W * 0.42f);
+        float bw = Mathf.Min(200, W * 0.32f);
         if (GUI.Button(new Rect(6, 4, bw, bh - 8), "<b>" + T("Oyuna dön") + "</b>", btn)) { CloseApp(); return; }
-        GUI.Label(new Rect(bw + 14, 4, W - 2 * bw - 28, bh - 8), "<b>" + T("Müteşebbis") + "</b>", new GUIStyle(label) { alignment = TextAnchor.MiddleCenter });
+        string mid = "<b>" + T("Müteşebbis") + "</b>" + (Time.time - appOpenedAt < 12f ? "  <size=12>" + T("yükleniyor…") + "</size>" : "");
+        GUI.Label(new Rect(bw + 14, 4, W - 2 * bw - 28, bh - 8), mid, new GUIStyle(label) { alignment = TextAnchor.MiddleCenter });
         if (GUI.Button(new Rect(W - bw - 6, 4, bw, bh - 8), T("Hızlı menü"), btn)) CloseApp(true);
     }
 }
