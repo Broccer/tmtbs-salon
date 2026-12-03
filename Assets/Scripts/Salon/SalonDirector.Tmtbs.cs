@@ -481,12 +481,22 @@ public partial class SalonDirector
             SocialLogin.Begin("google", Tml ? "tm" : "mt");
         }
         GUI.backgroundColor = new Color(0.25f, 0.25f, 0.28f);
-        if (SocialLogin.AppleAvailable && GUILayout.Button(T("<color=white><b>Apple</b> ile devam et</color>"), btn, GUILayout.Height(40)))
+        if (SocialLogin.AppleAvailable && SocialLogin.NativeAppleButton)
         {
-            formMsg = T("Apple penceresi açılıyor…");
-            formErr = false;
-            SocialLogin.Begin("apple", Tml ? "tm" : "mt");
+            Rect ar = GUILayoutUtility.GetRect(140, 40, GUILayout.ExpandWidth(true), GUILayout.Height(40));
+            if (Event.current.type == EventType.Repaint)
+                SocialLogin.PlaceAppleButton(ar, panelView, scale, GUI.enabled, AppleStart);
         }
+        else if (SocialLogin.AppleAvailable && GUILayout.Button(T("<color=white><b>Apple</b> ile devam et</color>"), btn, GUILayout.Height(40)))
+            AppleStart();
         GUI.backgroundColor = SalonDirector.BtnBase;
+    }
+
+    void AppleStart()
+    {
+        if (busy) return;
+        formMsg = T("Apple penceresi açılıyor…");
+        formErr = false;
+        SocialLogin.Begin("apple", Tml ? "tm" : "mt");
     }
 }
