@@ -173,7 +173,74 @@ API_AVAILABLE(ios(13.0))
 
 @end
 
+// ---------------------------------------------------------------- Apple'ın kendi düğmesi
+// App Store Guideline 4: düğme elle çizilemez; yerleşik ASAuthorizationAppleIDButton oyunun üstüne konur.
+// Kutu, düğmenin görünen (kaydırma alanından taşmayan) kısmı kadardır; dokunuşları başka yerde kesmez.
+
+API_AVAILABLE(ios(13.0))
+@interface TmAppleButton : NSObject
+@property (nonatomic, strong) UIView *box;
+@property (nonatomic, strong) ASAuthorizationAppleIDButton *button;
+@end
+
+@implementation TmAppleButton
+
++ (instancetype)shared
+{
+    static TmAppleButton *s;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ s = [TmAppleButton new]; });
+    return s;
+}
+
+- (void)tap { UnitySendMessage("SocialLogin", "OnAppleTap", ""); }
+
+- (void)show:(CGRect)b clip:(CGRect)v enabled:(BOOL)enabled
+{
+    UIView *root = UnityGetGLViewController().view;
+    if (root == nil) return;
+    if (self.box == nil) {
+        self.box = [[UIView alloc] initWithFrame:CGRectZero];
+        self.box.clipsToBounds = YES;
+        self.box.backgroundColor = UIColor.clearColor;
+        self.button = [[ASAuthorizationAppleIDButton alloc] initWithAuthorizationButtonType:ASAuthorizationAppleIDButtonTypeContinue
+                                                                   authorizationButtonStyle:ASAuthorizationAppleIDButtonStyleWhite];
+        [self.button addTarget:self action:@selector(tap) forControlEvents:UIControlEventTouchUpInside];
+        [self.box addSubview:self.button];
+    }
+    if (self.box.superview != root) [root addSubview:self.box];
+    CGSize z = root.bounds.size;
+    CGRect bf = CGRectMake(b.origin.x * z.width, b.origin.y * z.height, b.size.width * z.width, b.size.height * z.height);
+    CGRect vf = CGRectMake(v.origin.x * z.width, v.origin.y * z.height, v.size.width * z.width, v.size.height * z.height);
+    CGRect f = CGRectIntersection(bf, vf);
+    if (CGRectIsNull(f) || f.size.height < 1 || f.size.width < 1) { self.box.hidden = YES; return; }
+    self.box.frame = f;
+    self.button.frame = CGRectMake(bf.origin.x - f.origin.x, bf.origin.y - f.origin.y, bf.size.width, bf.size.height);
+    self.button.cornerRadius = MIN(8.0, bf.size.height / 2);
+    self.button.enabled = enabled;
+    self.button.alpha = enabled ? 1.0 : 0.5;
+    self.box.hidden = NO;
+}
+
+@end
+
 extern "C" {
+    // Ekranın oranı olarak (0–1): düğme ve görünür kaydırma alanı
+    void TmAppleButtonShow(float x, float y, float w, float h, float vx, float vy, float vw, float vh, int enabled)
+    {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (@available(iOS 13.0, *))
+                [[TmAppleButton shared] show:CGRectMake(x, y, w, h) clip:CGRectMake(vx, vy, vw, vh) enabled:enabled != 0];
+        });
+    }
+
+    void TmAppleButtonHide(void)
+    {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (@available(iOS 13.0, *)) [TmAppleButton shared].box.hidden = YES;
+        });
+    }
+
     void TmSocialApple(void)
     {
         dispatch_async(dispatch_get_main_queue(), ^{
