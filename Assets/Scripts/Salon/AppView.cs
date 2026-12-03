@@ -40,12 +40,22 @@ public static class AppView
         return u;
     }
 
+    /// <summary>Pencere boş kalırsa: aynı ekranı telefonun tarayıcısında aç.</summary>
+    public static void OpenInBrowser()
+    {
+        if (string.IsNullOrEmpty(lastUrl)) return;
+        Close();
+        Application.OpenURL(lastUrl);
+    }
+    static string lastUrl;
+
     /// <summary>Uygulamayı <paramref name="ekran"/> (ör. "/marka", "/hayat/seyahat") ile açar.</summary>
     public static void Open(string token, string ekran)
     {
         if (string.IsNullOrEmpty(ekran)) ekran = "/dashboard";
         bool reuse = loadedToken == token;
         IsOpen = true;
+        lastUrl = Url(token, ekran);
 #if UNITY_ANDROID && !UNITY_EDITOR
         try { AndroidOpen(reuse ? null : Url(token, ekran), reuse ? ekran : null, Url(token, ekran)); }
         catch (Exception e) { Debug.LogWarning("AppView: " + e); failedUrl = Url(token, ekran); }
@@ -53,7 +63,7 @@ public static class AppView
         if (reuse) _AppViewRoute(ekran); else _AppViewOpen(Url(token, ekran), TopFrac);
         _AppViewShow(1);
 #elif UNITY_WEBGL && !UNITY_EDITOR
-        if (AppViewOpenWeb(Url(token, ekran), TopFrac) == 0) { IsOpen = false; loadedToken = null; return; }   // yeni sekmede açıldı
+        if (AppViewOpenWeb(Url(token, ekran), TopFrac, Loc.T("Oyuna dön"), Loc.T("Hızlı menü")) == 0) { IsOpen = false; loadedToken = null; return; }   // yeni sekmede açıldı
 #else
         Application.OpenURL(Url(token, ekran));   // editör: tarayıcıda dene
         IsOpen = false;
@@ -77,6 +87,16 @@ public static class AppView
         Closed?.Invoke();
     }
 
+    /// <summary>Web şeridinde basılan düğme: 0 yok, 1 oyuna dön, 2 hızlı menü (bir kez döner).</summary>
+    public static int TakeResult()
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        return AppViewResultWeb();
+#else
+        return 0;
+#endif
+    }
+
     /// <summary>Çıkış yapınca: anahtarlı sayfa bellekte kalmasın.</summary>
     public static void Forget()
     {
@@ -96,7 +116,8 @@ public static class AppView
     [DllImport("__Internal")] static extern void _AppViewDestroy();
 #endif
 #if UNITY_WEBGL && !UNITY_EDITOR
-    [DllImport("__Internal")] static extern int AppViewOpenWeb(string url, float topFrac);
+    [DllImport("__Internal")] static extern int AppViewOpenWeb(string url, float topFrac, string back, string quick);
+    [DllImport("__Internal")] static extern int AppViewResultWeb();
     [DllImport("__Internal")] static extern void AppViewCloseWeb();
 #endif
 

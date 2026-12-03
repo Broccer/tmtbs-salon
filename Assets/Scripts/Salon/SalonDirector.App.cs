@@ -88,6 +88,8 @@ public partial class SalonDirector
         }
         if (!AppView.IsOpen) return false;
         if (view != View.Game) { AppView.Forget(); InputReader.Blocked = false; return false; }
+        int r = AppView.TakeResult();
+        if (r != 0) { CloseApp(r == 2); return true; }
         if (InputReader.BackPressed()) CloseApp();
         return true;
     }
@@ -99,7 +101,12 @@ public partial class SalonDirector
         float bw = Mathf.Min(200, W * 0.32f);
         if (GUI.Button(new Rect(6, 4, bw, bh - 8), "<b>" + T("Oyuna dön") + "</b>", btn)) { CloseApp(); return; }
         string mid = "<b>" + T("Müteşebbis") + "</b>" + (Time.time - appOpenedAt < 12f ? "  <size=12>" + T("yükleniyor…") + "</size>" : "");
-        GUI.Label(new Rect(bw + 14, 4, W - 2 * bw - 28, bh - 8), mid, new GUIStyle(label) { alignment = TextAnchor.MiddleCenter });
+        // Sayfa boş kaldıysa çıkış yolu: telefonun tarayıcısı
+        if (Application.platform == RuntimePlatform.Android && Time.time - appOpenedAt >= 12f)
+        {
+            if (GUI.Button(new Rect(bw + 14, 4, W - 2 * bw - 28, bh - 8), T("Tarayıcıda aç"), btn)) { CloseApp(); AppView.OpenInBrowser(); return; }
+        }
+        else GUI.Label(new Rect(bw + 14, 4, W - 2 * bw - 28, bh - 8), mid, new GUIStyle(label) { alignment = TextAnchor.MiddleCenter });
         if (GUI.Button(new Rect(W - bw - 6, 4, bw, bh - 8), T("Hızlı menü"), btn)) CloseApp(true);
     }
 }
