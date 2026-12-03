@@ -21,6 +21,8 @@ public class SocialLogin : MonoBehaviour
     [DllImport("__Internal")] static extern string SocialPending();
 #elif UNITY_IOS && !UNITY_EDITOR
     [DllImport("__Internal")] static extern void TmSocialApple();
+    [DllImport("__Internal")] static extern void TmAppleButtonShow(float x, float y, float w, float h, float vx, float vy, float vw, float vh, int enabled);
+    [DllImport("__Internal")] static extern void TmAppleButtonHide();
     [DllImport("__Internal")] static extern void TmSocialGoogle(string iosClientId);
     static void SocialStart(string provider)
     {
@@ -123,6 +125,62 @@ public class SocialLogin : MonoBehaviour
     static void Deliver(string provider, string token, string name, string error)
     {
         lock (gate) queued = string.Join("\u0001", provider ?? "", token ?? "", name ?? "", error ?? "");
+    }
+
+#if UNITY_IOS && !UNITY_EDITOR
+    public const bool NativeAppleButton = true;
+#else
+    public const bool NativeAppleButton = false;
+#endif
+    static Action appleTap;
+    static int appleFrame = -10;
+    static bool appleShown;
+
+    /// <summary>
+    /// iOS: Apple'ın kendi düğmesini IMGUI'de ayrılan yere koyar (elle çizilen düğme Guideline 4 reddi alır).
+    /// Yalnız Repaint'te çağrılır; çağrılmayan karede düğme gizlenir. view: kaydırma alanı, tuval birimiyle.
+    /// </summary>
+    public static void PlaceAppleButton(Rect r, Rect view, float scale, bool enabled, Action tap)
+    {
+#if UNITY_IOS && !UNITY_EDITOR
+        Ensure();
+        appleTap = tap;
+        if (HtmlInput.Open_) return; // klavye açıkken gizli
+        // GUIToScreenPoint'in GUI.matrix'i katıp katmadığından bağımsız piksel konumu
+        Vector2 a = GUIUtility.GUIToScreenPoint(new Vector2(r.x, r.y));
+        Vector2 b = GUIUtility.GUIToScreenPoint(new Vector2(r.x + 100f, r.y));
+        float k = Mathf.Max(0.01f, (b.x - a.x) / 100f);
+        a *= scale / k;
+        float sw = Screen.width, sh = Screen.height;
+        TmAppleButtonShow(a.x / sw, a.y / sh, r.width * scale / sw, r.height * scale / sh,
+            view.x * scale / sw, view.y * scale / sh, view.width * scale / sw, view.height * scale / sh, enabled ? 1 : 0);
+        appleFrame = Time.frameCount;
+        appleShown = true;
+#endif
+    }
+
+    // Eklenti çağırır (TmAppleButton)
+    public void OnAppleTap(string _)
+    {
+        if (appleShown) appleTap?.Invoke();
+    }
+
+    void LateUpdate()
+    {
+#if UNITY_IOS && !UNITY_EDITOR
+        if (appleShown && Time.frameCount - appleFrame > 2)
+        {
+            appleShown = false;
+            TmAppleButtonHide();
+        }
+#endif
+    }
+
+    void OnDisable()
+    {
+#if UNITY_IOS && !UNITY_EDITOR
+        TmAppleButtonHide();
+#endif
     }
 
     void Update()

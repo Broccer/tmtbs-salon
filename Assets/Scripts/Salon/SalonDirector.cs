@@ -453,6 +453,7 @@ public partial class SalonDirector : MonoBehaviour
     }
 
     Vector2 scroll;
+    Rect panelView;
 
     /// <summary>Panel çerçevesi + kaydırma alanı (dokunmatikte sürükleyerek kaydırılır). Dönüş: iç genişlik.</summary>
     float BeginPanel(Rect r)
@@ -488,7 +489,8 @@ public partial class SalonDirector : MonoBehaviour
             if (scroll.y < 0) scroll.y = 0;
             e.Use();
         }
-        GUILayout.BeginArea(new Rect(r.x + 12, r.y + 10, r.width - 24, r.height - 18));
+        panelView = new Rect(r.x + 12, r.y + 10, r.width - 24, r.height - 18);
+        GUILayout.BeginArea(panelView);
         scroll = GUILayout.BeginScrollView(scroll, false, false, GUIStyle.none, GUI.skin.verticalScrollbar);
         return r.width - 24 - 18;
     }
