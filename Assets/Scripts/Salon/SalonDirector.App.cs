@@ -16,11 +16,12 @@ public partial class SalonDirector
     /// <summary>Menü düğmesi / M tuşu / telefon / bilgisayar.</summary>
     void OpenMenu(bool computer = false)
     {
+        if (AppView.IsOpen || Time.unscaledTime - appClosedAt < 0.5f) return;   // kapatan dokunuş yeniden açmasın
         if (AppUsable) OpenApp("/dashboard");
         else OpenPhone(computer);
     }
 
-    float appOpenedAt = -99f;
+    float appOpenedAt = -99f, appClosedAt = -99f;
 
     void OpenApp(string route)
     {
@@ -33,6 +34,7 @@ public partial class SalonDirector
     void CloseApp(bool phone = false)
     {
         AppView.Close();
+        appClosedAt = Time.unscaledTime;
         InputReader.Blocked = false;
         if (Market.I.Live) { Market.I.RefreshStatus(); LoadWorldData(); }   // uygulamada yapılanlar şehre yansısın
         if (phone) OpenPhone(false);

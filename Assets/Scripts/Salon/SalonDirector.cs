@@ -1023,6 +1023,8 @@ public partial class SalonDirector : MonoBehaviour
     {
         var m = Market.I;
         bool narrow = W < 700;
+        // Önce: HUD kartı şeridin altında kalır, "Oyuna dön" dokunuşunu alıp uygulamayı yeniden açardı
+        if (AppView.IsOpen) { DrawAppBar(); return; }
         bool hudHidden = narrow && panel != Panel.None;
 
         if (!hudHidden)
@@ -1030,7 +1032,6 @@ public partial class SalonDirector : MonoBehaviour
             DrawHud(m, narrow);
         }
 
-        if (AppView.IsOpen) { DrawAppBar(); return; }
         if (Driving && panel == Panel.None) DrawDrive();
         if (panel == Panel.None && wakeStart < 0f)
         {
